@@ -1,20 +1,36 @@
 name: Release
 
-# Push a tag like v0.1.5 to publish:
-#   - prebuilt binaries for macOS, Linux and Windows on the GitHub release
-#   - the vigil-dashboard packages on npm (needs the NPM_TOKEN repository secret)
+# Manual only: Actions -> Release -> "Run workflow", enter a version like 1.0.0.
+# It publishes:
+#   - a GitHub release vX.Y.Z (tag created on the commit you run it from) with
+#     prebuilt binaries for macOS, Linux and Windows
+#   - the vigil-dashboard packages on npm, via npm Trusted Publishing (OIDC, no token)
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (e.g. 1.0.0)"
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
-  id-token: write # npm provenance
+  id-token: write # npm Trusted Publishing (OIDC) and provenance
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      TAG: v${{ inputs.version }}
     steps:
+      - name: Check version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' || { echo "bad version: $VERSION"; exit 1; }
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
@@ -32,7 +48,7 @@ jobs:
         run: make check
 
       - name: Build npm packages and binaries
-        run: node scripts/npm-build.mjs "${GITHUB_REF_NAME#v}"
+        run: node scripts/npm-build.mjs "$VERSION"
 
       - name: Create GitHub release
         env:
@@ -42,18 +58,19 @@ jobs:
           for d in dist/npm/vigil-dashboard-*/; do
             name=$(basename "$d"); plat=${name#vigil-dashboard-}
             if [ -f "$d/bin/vigil.exe" ]; then
-              (cd "$d/bin" && zip -q "$GITHUB_WORKSPACE/dist/archives/vigil-${GITHUB_REF_NAME}-${plat}.zip" vigil.exe)
+              (cd "$d/bin" && zip -q "$GITHUB_WORKSPACE/dist/archives/vigil-${TAG}-${plat}.zip" vigil.exe)
             else
-              tar -czf "dist/archives/vigil-${GITHUB_REF_NAME}-${plat}.tar.gz" -C "$d/bin" vigil
+              tar -czf "dist/archives/vigil-${TAG}-${plat}.tar.gz" -C "$d/bin" vigil
             fi
           done
           (cd dist/archives && sha256sum * > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" dist/archives/* --title "Vigil $GITHUB_REF_NAME" --generate-notes
+          gh release create "$TAG" dist/archives/* --target "$GITHUB_SHA" --title "Vigil $TAG" --generate-notes --latest
 
       - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Authenticates with GitHub's OIDC token: each package trusts
+        # suryathakur15/vigil + release.yml on npmjs.com. Needs npm >= 11.5.1.
         run: |
+          npm install -g npm@latest
           # Platform packages first, so the launcher never points at a missing version.
           for d in dist/npm/vigil-dashboard-*/; do
             npm publish "$d" --access public --provenance
