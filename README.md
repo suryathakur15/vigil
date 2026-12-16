@@ -12,6 +12,8 @@
 <a href="https://www.npmjs.com/package/vigil-dashboard"><img alt="npm" src="https://img.shields.io/npm/v/vigil-dashboard?style=for-the-badge&color=7989ff&labelColor=141822&logo=npm&logoColor=white"></a>
 <img alt="Go 1.26" src="https://img.shields.io/badge/Go-1.26-2bd2c2?style=for-the-badge&logo=go&logoColor=white&labelColor=141822">
 <img alt="React" src="https://img.shields.io/badge/UI-React%20%2B%20Vite-59aaf8?style=for-the-badge&logo=react&logoColor=white&labelColor=141822">
+<a href="https://github.com/suryathakur15/vigil/discussions"><img alt="Discussions" src="https://img.shields.io/badge/discussions-join-59aaf8?style=for-the-badge&logo=github&logoColor=white&labelColor=141822"></a>
+<a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-46ce83?style=for-the-badge&labelColor=141822"></a>
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f0b135?style=for-the-badge&labelColor=141822"></a>
 <br>
 <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-b682ed?style=for-the-badge&labelColor=141822">
@@ -256,7 +258,8 @@ token (`--accent-h` in [`web/src/ui/tokens.css`](web/src/ui/tokens.css)), and li
 11. [Troubleshooting](#troubleshooting)
 12. [Privacy and security](#privacy-and-security)
 13. [Development](#development)
-14. [License](#license)
+14. [Contributing](#contributing)
+15. [License](#license)
 
 ---
 
@@ -652,6 +655,18 @@ Further reading:
 - [docs/recovery.md](docs/recovery.md): what to do when something breaks
 - [docs/performance.md](docs/performance.md): measured numbers
 - [CHANGELOG.md](CHANGELOG.md)
+
+## Contributing
+
+Vigil is open source and contributions are welcome: bug reports, ideas, docs, new tool adapters and code.
+
+- 💬 **Questions and ideas:** [GitHub Discussions](https://github.com/suryathakur15/vigil/discussions)
+- 🐛 **Bugs:** [open an issue](https://github.com/suryathakur15/vigil/issues/new/choose)
+- 🛠️ **Code:** read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the checks to run and how to open a pull request.
+  Good starting points are labelled [`good first issue`](https://github.com/suryathakur15/vigil/labels/good%20first%20issue).
+- 🔒 **Security problems:** report them privately, see [SECURITY.md](SECURITY.md).
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
