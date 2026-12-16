@@ -1,10 +1,8 @@
 name: Site
 
 # Deploys the central page (site/) to GitHub Pages.
+# Manual only (Actions -> Site -> "Run workflow"), to save Actions minutes.
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", "docs/assets/**", "web/screenshots/**", "scripts/build-site.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
