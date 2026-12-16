@@ -20,6 +20,8 @@
 <img alt="Data: never deleted" src="https://img.shields.io/badge/vault-append--only-f28e42?style=for-the-badge&labelColor=141822">
 
 <h3>
+  <a href="https://suryathakur15.github.io/vigil/">Website</a>
+  <span> · </span>
   <a href="#-quick-start">Quick start</a>
   <span> · </span>
   <a href="#-a-look-inside">Screenshots</a>

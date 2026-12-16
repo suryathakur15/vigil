@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/suryathakur15/vigil">
+  <a href="https://suryathakur15.github.io/vigil/">
     <img src="https://raw.githubusercontent.com/suryathakur15/vigil/main/docs/assets/hero-dark.svg" alt="Vigil: every AI coding session you ever ran, kept forever, searchable in a second." width="100%">
   </a>
 </p>
@@ -118,6 +118,8 @@ runtime dependencies.
 
 <p align="center">
   <b><a href="https://github.com/suryathakur15/vigil">⭐ Star Vigil on GitHub</a></b>
+  &nbsp;·&nbsp;
+  <a href="https://suryathakur15.github.io/vigil/">Website</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/suryathakur15/vigil#readme">Docs</a>
   &nbsp;·&nbsp;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 — 2026-12-16
+
+- Install with npm: `npx vigil-dashboard` runs the dashboard and opens it in the browser; `npm install -g
+  vigil-dashboard` installs the `vigil` command. Prebuilt binaries for macOS, Linux and Windows (x64 and arm64).
+- The Release workflow (run by hand from Actions) attaches the binaries to a GitHub release and publishes to npm
+  through trusted publishing, with no stored token.
+- Website at https://suryathakur15.github.io/vigil/, with a redesigned README and npm page.
+
 ## 0.1.5 — 2026-12-16
 
 - Windows and Linux support. Tool folders come from the operating system on each computer (home folder and the
