@@ -1,0 +1,82 @@
+name: 🐛 Bug report
+description: Something in Vigil doesn't work as it should
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        **Security problem?** Don't post it here. Report it privately: see SECURITY.md.
+        **Question or idea?** Use [Discussions](https://github.com/suryathakur15/vigil/discussions) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `vigil` ...
+        2. Open ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vigil version
+      description: Output of `vigil --version`
+      placeholder: "vigil 1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows (x64)
+        - Windows (ARM)
+        - Linux (x64)
+        - Linux (ARM)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install Vigil?
+      options:
+        - npx vigil-dashboard
+        - npm install -g vigil-dashboard
+        - Binary from GitHub releases
+        - Built from source
+  - type: dropdown
+    id: tools
+    attributes:
+      label: Which agent tools are involved?
+      multiple: true
+      options:
+        - Claude Code
+        - Claude Desktop
+        - Codex
+        - Cursor
+        - Gemini CLI
+        - GitHub Copilot CLI
+        - ChatGPT export
+        - Claude.ai export
+        - Not tool specific
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `vigil doctor`
+      description: Check it for anything private before posting. Never paste transcript content or your API token.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
