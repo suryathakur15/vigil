@@ -1,0 +1,49 @@
+{
+  "name": "vigil-dashboard",
+  "version": "0.0.0",
+  "description": "Local-first dashboard and permanent archive for AI coding sessions: Claude Code, Codex, Cursor, Gemini CLI and GitHub Copilot CLI history, searchable, with token and cost analytics. Nothing leaves your computer.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "codex",
+    "openai-codex",
+    "cursor",
+    "gemini-cli",
+    "copilot-cli",
+    "github-copilot",
+    "ai-agents",
+    "coding-agents",
+    "llm",
+    "session-history",
+    "chat-history",
+    "transcripts",
+    "conversation-archive",
+    "dashboard",
+    "analytics",
+    "token-usage",
+    "cost-tracking",
+    "full-text-search",
+    "local-first",
+    "privacy",
+    "backup"
+  ],
+  "homepage": "https://github.com/suryathakur15/vigil#readme",
+  "bugs": "https://github.com/suryathakur15/vigil/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suryathakur15/vigil.git"
+  },
+  "license": "MIT",
+  "bin": {
+    "vigil": "bin/vigil.js",
+    "vigil-dashboard": "bin/vigil.js"
+  },
+  "files": [
+    "bin/vigil.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {}
+}
