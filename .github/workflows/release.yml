@@ -2,8 +2,8 @@ name: Release
 
 # Manual only: Actions -> Release -> "Run workflow", enter a version like 1.0.0.
 # It publishes:
-#   - a GitHub release vX.Y.Z (tag created on the commit you run it from) with
-#     prebuilt binaries for macOS, Linux and Windows
+#   - prebuilt binaries for macOS, Linux and Windows on the GitHub release vX.Y.Z
+#     (create that release on GitHub first; the workflow attaches the files)
 #   - the vigil-dashboard packages on npm, via npm Trusted Publishing (OIDC, no token)
 on:
   workflow_dispatch:
@@ -64,7 +64,12 @@ jobs:
             fi
           done
           (cd dist/archives && sha256sum * > SHA256SUMS)
-          gh release create "$TAG" dist/archives/* --target "$GITHUB_SHA" --title "Vigil $TAG" --generate-notes --latest
+          # Create the release (and its tag) from the GitHub web page first: the
+          # workflow token is not allowed to create the tag. This attaches the files.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Vigil $TAG" --generate-notes --latest
+          fi
+          gh release upload "$TAG" dist/archives/* --clobber
 
       - name: Publish to npm
         # Authenticates with GitHub's OIDC token: each package trusts
