@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="How Vigil works: agent tools are scanned read-only, copied into an append-only checksummed vault, indexed in SQLite and served to a local web UI.">
+<defs>
+  <linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8cf8"/><stop offset="1" stop-color="#3fc8c0"/></linearGradient>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#12141c12"/></pattern>
+</defs>
+<style>
+  text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}
+  .node{animation:glow 2.4s ease-in-out infinite}
+  @keyframes glow{0%,100%{opacity:1}50%{opacity:.82}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}.row,.ln,.sw{opacity:1!important}}
+</style>
+<rect x=".5" y=".5" width="1279" height="359" rx="24" fill="#f5f6fb" stroke="#e2e5ee"/>
+<rect x="1" y="1" width="1278" height="358" rx="24" fill="url(#dots)"/>
+<rect x="40" y="38" width="196" height="42" rx="21" fill="#ffffff" stroke="#e2e5ee"/>
+<circle cx="62" cy="59" r="5.5" fill="#f28e42"/><text x="76" y="64" font-size="15" font-weight="600" fill="#12141c">Claude Code</text><path d="M236,59 C285,59 285,172.0 330,172.0" fill="none" stroke="#d3d7e3" stroke-width="1.6"/><rect x="40" y="96" width="196" height="42" rx="21" fill="#ffffff" stroke="#e2e5ee"/>
+<circle cx="62" cy="117" r="5.5" fill="#3bc59e"/><text x="76" y="122" font-size="15" font-weight="600" fill="#12141c">Codex</text><path d="M236,117 C285,117 285,172.0 330,172.0" fill="none" stroke="#d3d7e3" stroke-width="1.6"/><rect x="40" y="154" width="196" height="42" rx="21" fill="#ffffff" stroke="#e2e5ee"/>
+<circle cx="62" cy="175" r="5.5" fill="#c9ccd6"/><text x="76" y="180" font-size="15" font-weight="600" fill="#12141c">Cursor</text><path d="M236,175 C285,175 285,172.0 330,172.0" fill="none" stroke="#d3d7e3" stroke-width="1.6"/><rect x="40" y="212" width="196" height="42" rx="21" fill="#ffffff" stroke="#e2e5ee"/>
+<circle cx="62" cy="233" r="5.5" fill="#59aaf8"/><text x="76" y="238" font-size="15" font-weight="600" fill="#12141c">Gemini CLI</text><path d="M236,233 C285,233 285,172.0 330,172.0" fill="none" stroke="#d3d7e3" stroke-width="1.6"/><rect x="40" y="270" width="196" height="42" rx="21" fill="#ffffff" stroke="#e2e5ee"/>
+<circle cx="62" cy="291" r="5.5" fill="#e579c4"/><text x="76" y="296" font-size="15" font-weight="600" fill="#12141c">Copilot CLI</text><path d="M236,291 C285,291 285,172.0 330,172.0" fill="none" stroke="#d3d7e3" stroke-width="1.6"/><path d="M520,172.0 L570,172.0" stroke="#d3d7e3" stroke-width="1.6" stroke-dasharray="4 5"/><path d="M562,167.0 L569,172.0 L562,177.0" fill="none" stroke="#7a8090" stroke-width="1.6" stroke-linecap="round"/><path d="M760,172.0 L810,172.0" stroke="#d3d7e3" stroke-width="1.6" stroke-dasharray="4 5"/><path d="M802,167.0 L809,172.0 L802,177.0" fill="none" stroke="#7a8090" stroke-width="1.6" stroke-linecap="round"/><path d="M1000,172.0 L1050,172.0" stroke="#d3d7e3" stroke-width="1.6" stroke-dasharray="4 5"/><path d="M1042,167.0 L1049,172.0 L1042,177.0" fill="none" stroke="#7a8090" stroke-width="1.6" stroke-linecap="round"/><g class="node" style="animation-delay:0.0s">
+<rect x="330" y="116" width="190" height="112" rx="18" fill="#ffffff" stroke="#d3d7e3" stroke-width="1.2"/>
+<text x="425.0" y="158" font-size="20" font-weight="700" text-anchor="middle" fill="#12141c">Scan</text>
+<text x="425.0" y="182" font-size="13" text-anchor="middle" fill="#4f5565">watches every source</text>
+<text x="425.0" y="202" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" fill="#3b3fb5">read-only</text>
+</g><g class="node" style="animation-delay:0.6s">
+<rect x="570" y="116" width="190" height="112" rx="18" fill="#ffffff" stroke="url(#ng)" stroke-width="2"/>
+<text x="665.0" y="158" font-size="20" font-weight="700" text-anchor="middle" fill="#12141c">Vault</text>
+<text x="665.0" y="182" font-size="13" text-anchor="middle" fill="#4f5565">append-only</text>
+<text x="665.0" y="202" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" fill="#3b3fb5">checksummed · sealed</text>
+</g><g class="node" style="animation-delay:1.2s">
+<rect x="810" y="116" width="190" height="112" rx="18" fill="#ffffff" stroke="#d3d7e3" stroke-width="1.2"/>
+<text x="905.0" y="158" font-size="20" font-weight="700" text-anchor="middle" fill="#12141c">Index</text>
+<text x="905.0" y="182" font-size="13" text-anchor="middle" fill="#4f5565">SQLite + full text</text>
+<text x="905.0" y="202" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" fill="#3b3fb5">rebuildable</text>
+</g><g class="node" style="animation-delay:1.8s">
+<rect x="1050" y="116" width="190" height="112" rx="18" fill="#ffffff" stroke="#d3d7e3" stroke-width="1.2"/>
+<text x="1145.0" y="158" font-size="20" font-weight="700" text-anchor="middle" fill="#12141c">Web UI</text>
+<text x="1145.0" y="182" font-size="13" text-anchor="middle" fill="#4f5565">API + live stream</text>
+<text x="1145.0" y="202" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" fill="#3b3fb5">127.0.0.1:7878</text>
+</g>
+<circle r="4" fill="#f28e42" opacity="0"><animateMotion dur="2.6s" begin="0.00s" repeatCount="indefinite" path="M236,59 C285,59 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="0.00s" repeatCount="indefinite"/></circle><circle r="4" fill="#f28e42" opacity="0"><animateMotion dur="2.6s" begin="1.30s" repeatCount="indefinite" path="M236,59 C285,59 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="1.30s" repeatCount="indefinite"/></circle><circle r="4" fill="#3bc59e" opacity="0"><animateMotion dur="2.6s" begin="0.37s" repeatCount="indefinite" path="M236,117 C285,117 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="0.37s" repeatCount="indefinite"/></circle><circle r="4" fill="#3bc59e" opacity="0"><animateMotion dur="2.6s" begin="1.67s" repeatCount="indefinite" path="M236,117 C285,117 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="1.67s" repeatCount="indefinite"/></circle><circle r="4" fill="#c9ccd6" opacity="0"><animateMotion dur="2.6s" begin="0.74s" repeatCount="indefinite" path="M236,175 C285,175 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="0.74s" repeatCount="indefinite"/></circle><circle r="4" fill="#c9ccd6" opacity="0"><animateMotion dur="2.6s" begin="2.04s" repeatCount="indefinite" path="M236,175 C285,175 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="2.04s" repeatCount="indefinite"/></circle><circle r="4" fill="#59aaf8" opacity="0"><animateMotion dur="2.6s" begin="1.11s" repeatCount="indefinite" path="M236,233 C285,233 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="1.11s" repeatCount="indefinite"/></circle><circle r="4" fill="#59aaf8" opacity="0"><animateMotion dur="2.6s" begin="2.41s" repeatCount="indefinite" path="M236,233 C285,233 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="2.41s" repeatCount="indefinite"/></circle><circle r="4" fill="#e579c4" opacity="0"><animateMotion dur="2.6s" begin="1.48s" repeatCount="indefinite" path="M236,291 C285,291 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="1.48s" repeatCount="indefinite"/></circle><circle r="4" fill="#e579c4" opacity="0"><animateMotion dur="2.6s" begin="2.78s" repeatCount="indefinite" path="M236,291 C285,291 285,172.0 330,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.6s" begin="2.78s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="0.00s" repeatCount="indefinite" path="M520,172.0 L570,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="0.00s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="0.50s" repeatCount="indefinite" path="M520,172.0 L570,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="0.50s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="1.00s" repeatCount="indefinite" path="M520,172.0 L570,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="1.00s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="0.25s" repeatCount="indefinite" path="M760,172.0 L810,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="0.25s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="0.75s" repeatCount="indefinite" path="M760,172.0 L810,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="0.75s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="1.25s" repeatCount="indefinite" path="M760,172.0 L810,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="1.25s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="0.50s" repeatCount="indefinite" path="M1000,172.0 L1050,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="0.50s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="1.00s" repeatCount="indefinite" path="M1000,172.0 L1050,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="1.00s" repeatCount="indefinite"/></circle><circle r="3.5" fill="#484dd2" opacity="0"><animateMotion dur="1.5s" begin="1.50s" repeatCount="indefinite" path="M1000,172.0 L1050,172.0"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="1.5s" begin="1.50s" repeatCount="indefinite"/></circle>
+<text x="640.0" y="338" font-size="14" text-anchor="middle" fill="#7a8090">Copied the moment it appears · never rewritten, never deleted · nothing leaves your computer</text>
+</svg>

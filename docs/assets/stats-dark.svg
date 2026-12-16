@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 352" width="1280" height="352" role="img" aria-label="Measured performance: 0.9 ms search over a million messages, 0.2 ms session list, 18,331 records per second backfill, 123 MB idle memory, vault 23% of source size, 60 fps scrolling, zero outbound network calls, 480 automated tests.">
+<style>
+  text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif}
+  .card{opacity:0;animation:up .8s cubic-bezier(.2,.9,.3,1.2) forwards}
+  @keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .bar{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:grow 1.6s cubic-bezier(.2,.8,.2,1) forwards, breathe 3s ease-in-out 2s infinite}
+  @keyframes grow{to{transform:scaleX(1)}}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.55}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}.card{opacity:1}.bar{transform:none}}
+</style>
+<rect x=".5" y=".5" width="1279" height="351" rx="24" fill="#090d16" stroke="#262b38"/>
+<g class="card" style="animation-delay:0.00s">
+<rect x="40" y="40" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="40" y="40" width="4" height="124" rx="2" fill="#7989ff"/>
+<text x="62" y="90" font-size="38" font-weight="800" letter-spacing="-1" fill="#7989ff">0.9<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">ms</tspan></text>
+<text x="62" y="116" font-size="14" font-weight="600" fill="#f0f2f5">search a million messages</text>
+<text x="62" y="135" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">median, rare word · p95 1.1 ms</text>
+<rect x="62" y="148" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:0.40s" x="62" y="148" width="20" height="4" rx="2" fill="#7989ff"/>
+</g><g class="card" style="animation-delay:0.12s">
+<rect x="343" y="40" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="343" y="40" width="4" height="124" rx="2" fill="#2bd2c2"/>
+<text x="365" y="90" font-size="38" font-weight="800" letter-spacing="-1" fill="#2bd2c2">0.2<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">ms</tspan></text>
+<text x="365" y="116" font-size="14" font-weight="600" fill="#f0f2f5">session list, 100 rows</text>
+<text x="365" y="135" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">p95 0.4 ms · target 50 ms</text>
+<rect x="365" y="148" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:0.52s" x="365" y="148" width="12" height="4" rx="2" fill="#2bd2c2"/>
+</g><g class="card" style="animation-delay:0.24s">
+<rect x="646" y="40" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="646" y="40" width="4" height="124" rx="2" fill="#f28e42"/>
+<text x="668" y="90" font-size="38" font-weight="800" letter-spacing="-1" fill="#f28e42">18,331<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">/s</tspan></text>
+<text x="668" y="116" font-size="14" font-weight="600" fill="#f0f2f5">records backfilled</text>
+<text x="668" y="135" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">a million records in 55 s</text>
+<rect x="668" y="148" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:0.64s" x="668" y="148" width="227" height="4" rx="2" fill="#f28e42"/>
+</g><g class="card" style="animation-delay:0.36s">
+<rect x="949" y="40" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="949" y="40" width="4" height="124" rx="2" fill="#46ce83"/>
+<text x="971" y="90" font-size="38" font-weight="800" letter-spacing="-1" fill="#46ce83">123<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">MB</tspan></text>
+<text x="971" y="116" font-size="14" font-weight="600" fill="#f0f2f5">idle memory at 1M messages</text>
+<text x="971" y="135" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">target 150 MB</text>
+<rect x="971" y="148" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:0.76s" x="971" y="148" width="203" height="4" rx="2" fill="#46ce83"/>
+</g><g class="card" style="animation-delay:0.48s">
+<rect x="40" y="180" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="40" y="180" width="4" height="124" rx="2" fill="#e579c4"/>
+<text x="62" y="230" font-size="38" font-weight="800" letter-spacing="-1" fill="#e579c4">23<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">%</tspan></text>
+<text x="62" y="256" font-size="14" font-weight="600" fill="#f0f2f5">vault size vs. source</text>
+<text x="62" y="275" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">zstd-sealed, checksummed</text>
+<rect x="62" y="288" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:0.88s" x="62" y="288" width="57" height="4" rx="2" fill="#e579c4"/>
+</g><g class="card" style="animation-delay:0.60s">
+<rect x="343" y="180" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="343" y="180" width="4" height="124" rx="2" fill="#59aaf8"/>
+<text x="365" y="230" font-size="38" font-weight="800" letter-spacing="-1" fill="#59aaf8">60<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf">fps</tspan></text>
+<text x="365" y="256" font-size="14" font-weight="600" fill="#f0f2f5">timeline scroll</text>
+<text x="365" y="275" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">30,000 messages, no dropped frames</text>
+<rect x="365" y="288" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:1.00s" x="365" y="288" width="247" height="4" rx="2" fill="#59aaf8"/>
+</g><g class="card" style="animation-delay:0.72s">
+<rect x="646" y="180" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="646" y="180" width="4" height="124" rx="2" fill="#f0b135"/>
+<text x="668" y="230" font-size="38" font-weight="800" letter-spacing="-1" fill="#f0b135">0<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf"></tspan></text>
+<text x="668" y="256" font-size="14" font-weight="600" fill="#f0f2f5">outbound network calls</text>
+<text x="668" y="275" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">listens on 127.0.0.1 only</text>
+<rect x="668" y="288" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:1.12s" x="668" y="288" width="4" height="4" rx="2" fill="#f0b135"/>
+</g><g class="card" style="animation-delay:0.84s">
+<rect x="949" y="180" width="287" height="124" rx="16" fill="#141822" stroke="#262b38"/>
+<rect x="949" y="180" width="4" height="124" rx="2" fill="#b682ed"/>
+<text x="971" y="230" font-size="38" font-weight="800" letter-spacing="-1" fill="#b682ed">480<tspan font-size="18" font-weight="700" dx="3" fill="#b4b7bf"></tspan></text>
+<text x="971" y="256" font-size="14" font-weight="600" fill="#f0f2f5">automated tests</text>
+<text x="971" y="275" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#8a8f9c">154 Go · 326 web · e2e + crash</text>
+<rect x="971" y="288" width="247" height="4" rx="2" fill="#1b202b"/>
+<rect class="bar" style="animation-delay:1.24s" x="971" y="288" width="247" height="4" rx="2" fill="#b682ed"/>
+</g>
+<text x="640.0" y="338" font-size="12" text-anchor="middle" fill="#8a8f9c">make bench · 1,000,000 synthetic messages · 2,481 sessions · 14-core Apple-silicon Mac · details in docs/performance.md</text>
+</svg>

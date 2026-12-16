@@ -1,54 +1,262 @@
-# Vigil
+<div align="center">
 
-**Every AI coding session you ever ran, kept forever, searchable in a second.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+  <img src="docs/assets/hero-dark.svg" alt="Vigil: every AI coding session you ever ran, kept forever, searchable in a second." width="100%">
+</picture>
 
-Vigil is a local-first archive and dashboard for AI agent sessions. It watches the folders where Claude Code, Codex,
-Cursor, Gemini CLI and GitHub Copilot CLI keep their history, copies every record into a permanent, checksummed
-**vault** the moment it appears, and serves one fast web UI for browsing, searching and analysing all of it.
+<br>
 
-- **Nothing leaves your computer.** Vigil makes no outbound network calls and listens on `127.0.0.1` only.
-- **Nothing is lost.** Agent tools delete old transcripts (Claude Code removes them after about 30 days by default).
-  Vigil's copy stays.
-- **Runs on macOS, Windows and Linux.** One self-contained binary, with the UI built in.
+<a href="https://github.com/suryathakur15/vigil/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/suryathakur15/vigil/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=141822&logo=githubactions&logoColor=white"></a>
+<a href="https://www.npmjs.com/package/vigil-dashboard"><img alt="npm" src="https://img.shields.io/npm/v/vigil-dashboard?style=for-the-badge&color=7989ff&labelColor=141822&logo=npm&logoColor=white"></a>
+<img alt="Go 1.26" src="https://img.shields.io/badge/Go-1.26-2bd2c2?style=for-the-badge&logo=go&logoColor=white&labelColor=141822">
+<img alt="React" src="https://img.shields.io/badge/UI-React%20%2B%20Vite-59aaf8?style=for-the-badge&logo=react&logoColor=white&labelColor=141822">
+<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f0b135?style=for-the-badge&labelColor=141822"></a>
+<br>
+<img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-b682ed?style=for-the-badge&labelColor=141822">
+<img alt="Telemetry: none" src="https://img.shields.io/badge/telemetry-none-46ce83?style=for-the-badge&labelColor=141822">
+<img alt="Network: 127.0.0.1 only" src="https://img.shields.io/badge/network-127.0.0.1%20only-e579c4?style=for-the-badge&labelColor=141822">
+<img alt="Data: never deleted" src="https://img.shields.io/badge/vault-append--only-f28e42?style=for-the-badge&labelColor=141822">
 
----
+<h3>
+  <a href="#-quick-start">Quick start</a>
+  <span> · </span>
+  <a href="#-a-look-inside">Screenshots</a>
+  <span> · </span>
+  <a href="#-how-it-works">How it works</a>
+  <span> · </span>
+  <a href="#-by-the-numbers">Benchmarks</a>
+  <span> · </span>
+  <a href="docs/api.md">API</a>
+</h3>
+
+</div>
+
+Vigil is a **local-first archive and dashboard for AI agent sessions**. It watches the folders where Claude Code,
+Codex, Cursor, Gemini CLI and GitHub Copilot CLI keep their history, copies every record into a permanent,
+checksummed **vault** the moment it appears, and serves one fast web UI for browsing, searching and analysing all of
+it.
+
+> [!IMPORTANT]
+> Agent tools delete old transcripts. Claude Code removes them after about **30 days** by default.
+> Vigil's copy stays, verified by checksum, forever.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🔒 Nothing leaves
+No outbound network calls. Listens on `127.0.0.1` only. A bearer token guards every API call, even from your own
+machine.
+
+</td>
+<td width="33%" valign="top">
+
+### 🧱 Nothing is lost
+An append-only vault, synced to disk **before** indexing. Sealed segments are zstd-compressed and hash-chained;
+`vigil verify` proves it.
+
+</td>
+<td width="33%" valign="top">
+
+### ⚡ Nothing is slow
+Sub-millisecond search over a million messages. One ~14 MB binary with the UI built in, and nothing else to install.
+
+</td>
+</tr>
+</table>
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
+## 🚀 Quick start
+
+```bash
+npx vigil-dashboard
+```
+
+That's it. Vigil backfills your history and opens the dashboard at **<http://127.0.0.1:7878>**.
+
+To keep it archiving in the background, all the time:
+
+```bash
+npm install -g vigil-dashboard
+vigil install        # start at login: launchd (macOS) · Task Scheduler (Windows) · systemd (Linux)
+```
+
+<details>
+<summary><b>No Node.js?</b> Download a binary, or build from source</summary>
+
+<br>
+
+- **Binary:** grab the archive for your system from [Releases](../../releases), unpack it, run `vigil`.
+- **Source:** see [Install, step by step](#install-step-by-step) below. It takes about two minutes.
+
+</details>
+
+<picture>
+  <img src="docs/assets/terminal.svg" alt="vigil serve: finds the agent tools, backfills the archive and starts watching on 127.0.0.1:7878" width="100%">
+</picture>
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
+## 📊 By the numbers
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stats-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/stats-light.svg">
+  <img src="docs/assets/stats-dark.svg" alt="Measured: 0.9 ms search over a million messages, 0.2 ms session list, 18,331 records/s backfill, 123 MB idle memory, vault 23% of source size, 60 fps scrolling, zero outbound calls, 480 tests." width="100%">
+</picture>
+
+Every number above comes from `make bench` and the test suites. Method, targets and the one target we miss are in
+[docs/performance.md](docs/performance.md).
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
+## 👀 A look inside
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/pulse-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/pulse-light.png">
+  <img src="web/screenshots/pulse-dark.png" alt="Pulse: what is running right now, cost and token trends" width="100%">
+</picture>
+<p align="center"><b>Pulse</b>: what's running right now, with cost and token trends at a glance</p>
+
+<table>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/sessions-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/sessions-light.png">
+  <img src="web/screenshots/sessions-dark.png" alt="Sessions list">
+</picture>
+<p align="center"><b>Sessions</b>: every tool, one list, filters in the URL</p>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/detail-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/detail-light.png">
+  <img src="web/screenshots/detail-dark.png" alt="Session transcript">
+</picture>
+<p align="center"><b>Transcript</b>: tool calls, diffs, thinking, tokens and cost</p>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/analytics-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/analytics-light.png">
+  <img src="web/screenshots/analytics-dark.png" alt="Analytics">
+</picture>
+<p align="center"><b>Analytics</b>: spend, tokens, models and busiest projects</p>
+</td>
+<td width="50%">
+<img src="web/screenshots/search-dark.png" alt="Full-text search">
+<p align="center"><b>Search</b>: everything you ever typed or an agent ever answered</p>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/new-session-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/new-session-light.png">
+  <img src="web/screenshots/new-session-dark.png" alt="Start a new session">
+</picture>
+<p align="center"><b>New session</b>: launch Claude Code, Codex, Gemini or Copilot in tmux</p>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/screenshots/vault-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="web/screenshots/vault-light.png">
+  <img src="web/screenshots/vault-dark.png" alt="Vault health">
+</picture>
+<p align="center"><b>Vault</b>: verify integrity, snapshot, rebuild the index</p>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>More screens</b>: subagents, command palette, facts, projects, settings, phone layout</summary>
+
+<br>
+
+| | |
+|---|---|
+| ![Subagent sessions](web/screenshots/detail-subagent-dark.png) | ![Command palette](web/screenshots/palette-dark.png) |
+| ![Facts](web/screenshots/facts-dark.png) | ![Projects](web/screenshots/projects-dark.png) |
+| ![Settings: prices](web/screenshots/settings-prices-dark.png) | ![Gallery](web/screenshots/gallery-dark.png) |
+
+<p align="center"><img src="web/screenshots/narrow-dark.png" alt="Phone layout" width="320"></p>
+
+</details>
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
+## 🧬 How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/flow-light.svg">
+  <img src="docs/assets/flow-dark.svg" alt="Agent tools are scanned read-only, copied into an append-only checksummed vault, indexed in SQLite and served to a local web UI." width="100%">
+</picture>
+
+| Stage | What happens | Guarantee |
+|---|---|---|
+| **Scan** | Watches each tool's folder and reads new records | Read-only: never writes to another tool's files |
+| **Vault** | Appends each record, synced to disk *before* indexing | Never rewritten, never deleted; checksummed and hash-chained |
+| **Index** | Normalizes into SQLite with full-text search | Derived: delete it and `vigil reindex` rebuilds it from the vault |
+| **UI** | React app embedded in the binary, live over SSE | Loopback only, token-guarded API ([docs/api.md](docs/api.md)) |
+
+Crash in the middle of an ingest? Startup replays every vault record the index hasn't applied. `make crash` kills the
+daemon 50 times mid-ingest and checks the result matches a clean run. Details: [docs/architecture.md](docs/architecture.md).
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
+## ✨ What you get
+
+| | Feature | |
+|---|---|---|
+| 🗂️ | **Sessions** | Every session from every tool in one list. Filter by tool, project, model, date or status; filters live in the URL, so views can be bookmarked and shared. |
+| 📜 | **Session view** | The full transcript: tool calls, diffs, thinking blocks, token counts and estimated cost. |
+| 🔎 | **Search** | Full-text search across everything you ever typed or an agent ever answered. |
+| 📈 | **Pulse & Analytics** | What's running now, cost and token trends, the most active projects. |
+| 💬 | **Prompt a running session** | Send a prompt to an existing Claude Code session from the browser, with model, effort, spending cap and images, and follow the run live. |
+| 🖥️ | **Start a session** | Launch Claude Code, Codex, Gemini CLI or Copilot CLI in a folder you choose, inside tmux (macOS and Linux). |
+| ☕ | **Keep awake** | Optionally keep the computer awake while agents are working. |
+| 🛡️ | **Vault tools** | Verify integrity, take index snapshots, rebuild the index from the vault. |
+| 📥 | **Imports** | Bring in ChatGPT and Claude.ai history from their official data exports. |
+
+## 🎨 Palette
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/palette-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/palette-light.svg">
+  <img src="docs/assets/palette-dark.svg" alt="Vigil colour palette: interface colours and one colour per agent tool." width="100%">
+</picture>
+
+Each tool has its own colour throughout the UI, so you can tell sessions apart at a glance. The accent hue is a single
+token (`--accent-h` in [`web/src/ui/tokens.css`](web/src/ui/tokens.css)), and light and dark themes are both built in.
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
 
 ## Contents
 
-1. [What you get](#what-you-get)
-2. [Supported tools](#supported-tools)
-3. [Supported systems](#supported-systems)
-4. [Install, step by step](#install-step-by-step)
-   - [macOS](#macos)
-   - [Windows](#windows)
-   - [Linux](#linux)
-5. [First run](#first-run)
-6. [Everyday use](#everyday-use)
-7. [Commands](#commands)
-8. [Configuration](#configuration)
-9. [Where your data lives](#where-your-data-lives)
-10. [Updating](#updating)
-11. [Uninstalling](#uninstalling)
-12. [Troubleshooting](#troubleshooting)
-13. [Privacy and security](#privacy-and-security)
-14. [Development](#development)
-15. [License](#license)
+1. [Supported tools](#supported-tools)
+2. [Supported systems](#supported-systems)
+3. [Install, step by step](#install-step-by-step) ([macOS](#macos) · [Windows](#windows) · [Linux](#linux))
+4. [First run](#first-run)
+5. [Everyday use](#everyday-use)
+6. [Commands](#commands)
+7. [Configuration](#configuration)
+8. [Where your data lives](#where-your-data-lives)
+9. [Updating](#updating)
+10. [Uninstalling](#uninstalling)
+11. [Troubleshooting](#troubleshooting)
+12. [Privacy and security](#privacy-and-security)
+13. [Development](#development)
+14. [License](#license)
 
 ---
-
-## What you get
-
-- **Sessions**: every session from every tool in one list. Filter by tool, project, model, date or status; the
-  filters are in the URL, so you can bookmark and share a view.
-- **Session view**: the full transcript with tool calls, diffs, thinking blocks, token counts and estimated cost.
-- **Search**: full-text search across everything you ever typed or an agent ever answered.
-- **Pulse and Analytics**: what is running right now, cost and token trends, the most active projects.
-- **Send a prompt to an existing Claude Code session** from the browser, with a model, effort level, spending cap and
-  image attachments, and follow the run live.
-- **Start a new session** (Claude Code, Codex, Gemini CLI or Copilot CLI) in a folder you choose, inside tmux
-  (macOS and Linux).
-- **Keep the computer awake** while agents are working (optional).
-- **Vault tools**: verify integrity, take index snapshots, rebuild the index from the vault.
 
 ## Supported tools
 
@@ -93,6 +301,10 @@ but they have had less real-world use. Please [open an issue](../../issues) if s
 ---
 
 ## Install, step by step
+
+> [!TIP]
+> **The fastest way:** `npm install -g vigil-dashboard` gives you a prebuilt `vigil` for macOS, Windows or Linux
+> (Intel or ARM). Then skip to [First run](#first-run). The steps below build Vigil from source instead.
 
 You build Vigil from source. It takes about two minutes. You need:
 
@@ -352,6 +564,15 @@ On macOS and Linux the folder is created with mode `0700`. On Windows it inherit
 computers yet. Each sealed segment records which computer wrote it.
 
 ## Updating
+
+Installed with npm:
+
+```bash
+npm install -g vigil-dashboard@latest
+vigil install               # restarts the service on the new binary
+```
+
+Built from source:
 
 ```bash
 cd vigil
