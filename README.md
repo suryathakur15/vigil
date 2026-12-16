@@ -81,7 +81,7 @@ To keep it archiving in the background, all the time:
 
 ```bash
 npm install -g vigil-dashboard
-vigil install        # start at login: launchd (macOS) · Task Scheduler (Windows) · systemd (Linux)
+vigil install        # start at login and keep running
 ```
 
 <details>
