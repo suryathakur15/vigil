@@ -1,0 +1,252 @@
+.block {
+  position: relative;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+  font-size: 12.5px;
+}
+.error {
+  border-color: color-mix(in oklch, var(--err) 35%, transparent);
+  background: color-mix(in oklch, var(--err) 5%, var(--surface-sunken));
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--stroke);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.pre {
+  margin: 0;
+  padding: 10px 12px;
+  /* Sideways only: code lines must not wrap. Length is handled by "Show all N lines", never by a second scrollbar. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  line-height: 1.55;
+  color: var(--text-1);
+  tab-size: 2;
+  border-radius: 0;
+}
+.pre:focus-visible {
+  outline-offset: -2px;
+}
+.pre code {
+  font-size: inherit;
+}
+.floatCopy {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  opacity: 0;
+  transition: opacity var(--t-fade);
+}
+.block:hover .floatCopy,
+.floatCopy:focus-within {
+  opacity: 1;
+}
+.copy {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-3);
+  background: var(--surface-sunken);
+  transition:
+    background-color var(--t-fade),
+    color var(--t-fade);
+}
+.copy:hover {
+  background: var(--surface-active);
+  color: var(--text-1);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: 6px 12px;
+  border-top: 1px solid var(--stroke);
+  font-size: var(--fs-xs);
+}
+.more {
+  color: var(--accent-text);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.more:hover {
+  text-decoration: underline;
+}
+.note {
+  color: var(--text-3);
+  margin-left: auto;
+}
+
+/* Diff */
+.diffStats {
+  display: inline-flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  padding-right: 6px;
+  flex: none;
+}
+.plus {
+  color: var(--ok);
+}
+.minus {
+  color: var(--err);
+}
+.diff {
+  overflow: hidden;
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  line-height: 1.55;
+}
+.diffLine {
+  display: grid;
+  grid-template-columns: 38px 38px 18px minmax(0, 1fr);
+  width: 100%;
+}
+.gutter {
+  text-align: right;
+  padding-right: 8px;
+  color: var(--text-3);
+  opacity: 0.7;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.sign {
+  text-align: center;
+  user-select: none;
+  color: var(--text-3);
+}
+.diffText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 12px;
+}
+.d_add {
+  background: var(--diff-add);
+}
+.d_add .sign {
+  color: var(--ok);
+}
+.d_del {
+  background: var(--diff-del);
+}
+.d_del .sign {
+  color: var(--err);
+}
+
+/* Markdown */
+.md {
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md .block,
+.md .tableWrap {
+  margin: 0 0 0.8em;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: 1.2em 0 0.5em;
+  font-size: 1.05em;
+}
+.md h1 {
+  font-size: 1.25em;
+}
+.md h2 {
+  font-size: 1.15em;
+}
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+}
+.md li {
+  margin: 0.2em 0;
+}
+.md li::marker {
+  color: var(--text-3);
+}
+.md a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--accent) 50%, transparent);
+  text-underline-offset: 2px;
+}
+.md a:hover {
+  text-decoration-color: currentColor;
+}
+.md :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-active);
+  border: 1px solid var(--stroke);
+  font-size: 0.88em;
+}
+.md blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--stroke-strong);
+  color: var(--text-2);
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--stroke);
+  margin: 1.2em 0;
+}
+.tableWrap {
+  /* Sideways only, for a transcript table wider than the column. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+}
+.md table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--fs-sm);
+}
+.md th,
+.md td {
+  text-align: left;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--stroke);
+}
+.md th {
+  color: var(--text-2);
+  font-weight: 600;
+  background: var(--surface-sunken);
+}
+.md tr:last-child td {
+  border-bottom: 0;
+}
+.imgStub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px dashed var(--stroke-strong);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}

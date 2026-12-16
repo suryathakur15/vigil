@@ -1,0 +1,135 @@
+.table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px 92px 84px minmax(0, 1fr) 104px 76px;
+  align-items: center;
+  gap: var(--gap-4);
+  min-height: calc(var(--row-h) + 10px);
+  padding: 0 var(--gap-4);
+  border-bottom: 1px solid var(--stroke);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: background-color var(--t-fade);
+  min-width: 0;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row[data-active] {
+  background: var(--surface-hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.head {
+  min-height: 36px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: default;
+  position: sticky;
+  top: 0;
+  background: var(--surface-solid);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.right {
+  text-align: right;
+}
+.muted {
+  color: var(--text-2);
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 0;
+}
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.title:hover {
+  color: var(--accent-text);
+}
+.sub {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.sources {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.spend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Inspector summary */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.path {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.shareHead {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.subhead {
+  margin-bottom: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.sourceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Fewer columns instead of a sideways scrollbar. The inspector summary still has every number. */
+@media (max-width: 1180px) {
+  .row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px minmax(0, 1fr) 104px 76px;
+  }
+  .row > :nth-child(4),
+  .row > :nth-child(5) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 64px 84px 76px;
+    gap: var(--gap-3);
+  }
+  .row > :nth-child(2),
+  .row > :nth-child(7) {
+    display: none;
+  }
+}

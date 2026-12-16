@@ -1,0 +1,274 @@
+.scroll {
+  height: 100%;
+  overflow: auto;
+  scroll-padding-top: 12px;
+}
+.page {
+  margin: 0 auto;
+  padding: var(--gap-5) var(--page-pad) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-5);
+  animation: rise-in 260ms var(--ease-out);
+}
+.normal {
+  max-width: 1440px;
+}
+.wide {
+  max-width: 2200px;
+}
+.narrow {
+  max-width: 920px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  flex-wrap: wrap;
+}
+.pageHeading {
+  min-width: 0;
+}
+.pageTitle {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.pageSubtitle {
+  margin-top: 3px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.pageActions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  flex-wrap: wrap;
+}
+
+.card {
+  background: var(--surface-solid);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: 14px var(--gap-4) 0;
+  min-height: 44px;
+}
+.cardHeading {
+  min-width: 0;
+}
+.cardTitle {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+  letter-spacing: 0;
+}
+.cardSubtitle {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  margin-top: 1px;
+}
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.cardBody {
+  padding: var(--gap-4);
+  flex: 1;
+  min-height: 0;
+}
+
+.stat {
+  position: relative;
+  padding: 16px 18px 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+  overflow: hidden;
+}
+.stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--stroke-strong), transparent);
+}
+.statLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.statLabel svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+.statValue {
+  margin-top: 6px;
+  font-size: var(--fs-display);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.statFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 18px;
+  font-size: var(--fs-xs);
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.deltaGood {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.deltaBad {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.statHint {
+  color: var(--text-3);
+}
+.spark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 10px;
+  overflow: visible;
+}
+.sparkLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.sparkArea {
+  fill: var(--accent-softer);
+  stroke: none;
+}
+
+.meter {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--surface-active);
+  overflow: hidden;
+}
+.meterFill {
+  height: 100%;
+  border-radius: 6px;
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out);
+}
+.meter_accent {
+  background: var(--accent);
+}
+.meter_ok {
+  background: var(--ok);
+}
+.meter_warn {
+  background: var(--warn);
+}
+.meter_err {
+  background: var(--err);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sourceIcon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--src);
+  background: color-mix(in oklch, var(--src) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--src) 26%, transparent);
+  flex: none;
+}
+.sourceIcon svg {
+  width: 13px;
+  height: 13px;
+}
+.sourceSm .sourceIcon {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+.sourceSm .sourceIcon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kvRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--stroke);
+  font-size: var(--fs-sm);
+}
+.kvRow:last-child {
+  border-bottom: 0;
+}
+.kvRow dt {
+  color: var(--text-3);
+  flex: none;
+}
+.kvRow dd {
+  margin: 0;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Local copies of the shared keyframes in base.css. CSS Modules rewrites every animation name in this file to a
+ * file-local one, so a keyframe defined only in the global stylesheet is never found and the animation does not run.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

@@ -1,0 +1,146 @@
+.skeleton {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-active);
+  flex: none;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, oklch(100% 0 0 / 0.07), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  height: var(--row-h);
+  padding: 0 var(--gap-4);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 56px 24px;
+  min-height: 240px;
+  animation: fade-in 200ms linear;
+}
+.compact {
+  padding: 20px 16px;
+  min-height: 0;
+}
+.stateIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: var(--accent-softer);
+  border: 1px solid var(--stroke);
+  color: var(--accent-text);
+}
+.errIcon {
+  background: var(--err-soft);
+  color: var(--err);
+}
+.stateTitle {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.stateBody {
+  max-width: 44ch;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-wrap: balance;
+}
+.stateActions {
+  display: flex;
+  gap: var(--gap-2);
+  margin-top: 12px;
+}
+
+.dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+.dot_ok {
+  color: var(--ok);
+}
+.dot_warn {
+  color: var(--warn);
+}
+.dot_err {
+  color: var(--err);
+}
+.dot_accent {
+  color: var(--accent);
+}
+.dot_idle {
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse-ring 1.8s var(--ease-out) infinite;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+/*
+ * Local copies of the shared keyframes in base.css. CSS Modules rewrites every animation name in this file to a
+ * file-local one, so a keyframe defined only in the global stylesheet is never found and the animation does not run.
+ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}

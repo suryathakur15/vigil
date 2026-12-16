@@ -1,0 +1,242 @@
+/*
+ * Vigil design tokens (design.md section 2).
+ * One OKLCH scale drives both themes. Three depth levels only:
+ * background, solid surface, glass. Glass is for fixed chrome.
+ */
+:root {
+  --accent-h: 275;
+
+  /* Type */
+  --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-base: 14px;
+  --fs-sm: 12.5px;
+  --fs-xs: 11.5px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-display: 30px;
+
+  /* Shape */
+  --r-control: 8px;
+  --r-card: 14px;
+  --r-panel: 20px;
+
+  /* Density (comfortable) */
+  --row-h: 44px;
+  --control-h: 32px;
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  --gap-6: 32px;
+  --page-pad: 28px;
+  --rail-w: 220px;
+  --rail-w-collapsed: 64px;
+  --topbar-h: 56px;
+  --inspector-w: 400px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fade: 120ms;
+  --t-move: 250ms;
+
+  /* Source identity: one fixed hue each, matched lightness */
+  --src-anthropic: oklch(74% 0.15 55);
+  --src-openai: oklch(74% 0.13 170);
+  --src-google: oklch(72% 0.14 250);
+  --src-cursor: oklch(88% 0.01 265);
+  --src-copilot: oklch(72% 0.16 340);
+  --src-local: oklch(70% 0.16 305);
+  --src-generic: oklch(70% 0.03 265);
+
+  /* Chart series, ordered for colour-blind separation (alternating hue and lightness) */
+  --series-1: oklch(70% 0.17 275);
+  --series-2: oklch(78% 0.13 185);
+  --series-3: oklch(76% 0.15 70);
+  --series-4: oklch(68% 0.19 345);
+  --series-5: oklch(80% 0.14 135);
+  --series-6: oklch(66% 0.14 235);
+  --series-7: oklch(72% 0.04 265);
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-0: oklch(16% 0.02 265);
+  --bg-1: oklch(18.5% 0.02 265);
+  --surface-solid: oklch(21% 0.02 265);
+  --surface-raised: oklch(24.5% 0.022 265);
+  --surface-sunken: oklch(18% 0.02 265);
+  --surface-hover: oklch(100% 0 0 / 0.045);
+  --surface-active: oklch(100% 0 0 / 0.08);
+
+  /* Glass carries its own scrim so text on it keeps AA contrast over any backdrop */
+  --surface-glass: oklch(24% 0.03 265 / 0.58);
+  --surface-glass-strong: oklch(23% 0.03 265 / 0.78);
+  --glass-tint: oklch(100% 0 0 / 0.06);
+  --stroke-glass: oklch(100% 0 0 / 0.1);
+  --stroke-glass-top: oklch(100% 0 0 / 0.2);
+  --stroke: oklch(100% 0 0 / 0.075);
+  --stroke-strong: oklch(100% 0 0 / 0.14);
+
+  --text-1: oklch(96% 0.005 265);
+  --text-2: oklch(78% 0.012 265);
+  /* 68%: 4.5:1 on tinted surfaces such as a prompt bubble (accent-soft), not only on the page background. */
+  --text-3: oklch(68% 0.015 265);
+
+  --accent: oklch(68% 0.19 var(--accent-h));
+  --accent-strong: oklch(74% 0.17 var(--accent-h));
+  --accent-text: oklch(82% 0.12 var(--accent-h));
+  --accent-soft: oklch(68% 0.19 var(--accent-h) / 0.16);
+  --accent-softer: oklch(68% 0.19 var(--accent-h) / 0.08);
+  /* The dark-theme accent is light, so text on it is dark: white reaches only 3:1. */
+  --on-accent: oklch(18% 0.03 var(--accent-h));
+  /*
+   * Filled primary button. Dark text on the light accent read like a light-theme control dropped into a dark
+   * page, so the fill is a deeper step of the accent with white text, as in the light theme. White on it is
+   * at least 5.4:1 (4.6:1 on hover) for every selectable accent hue.
+   */
+  --accent-fill: oklch(50% 0.2 var(--accent-h));
+  --accent-fill-hover: oklch(54% 0.21 var(--accent-h));
+  --on-accent-fill: oklch(99% 0 0);
+
+  --ok: oklch(76% 0.16 155);
+  --warn: oklch(80% 0.15 80);
+  --err: oklch(70% 0.19 22);
+  --ok-soft: oklch(76% 0.16 155 / 0.14);
+  --warn-soft: oklch(80% 0.15 80 / 0.14);
+  --err-soft: oklch(70% 0.19 22 / 0.14);
+
+  --aurora-a: oklch(48% 0.2 280 / 0.34);
+  --aurora-b: oklch(55% 0.13 195 / 0.22);
+  --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.2), 0 8px 24px -8px oklch(0% 0 0 / 0.35);
+  --shadow-2: 0 2px 4px oklch(0% 0 0 / 0.2), 0 24px 64px -16px oklch(0% 0 0 / 0.6);
+  --mark-bg: oklch(80% 0.15 80 / 0.28);
+  --mark-text: oklch(94% 0.08 85);
+
+  --diff-add: oklch(76% 0.16 155 / 0.13);
+  --diff-del: oklch(70% 0.19 22 / 0.13);
+  --code-key: oklch(76% 0.14 300);
+  --code-str: oklch(80% 0.12 150);
+  --code-num: oklch(80% 0.13 70);
+  --code-fn: oklch(78% 0.12 235);
+  --code-com: oklch(62% 0.02 265);
+  --code-type: oklch(80% 0.11 195);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --on-accent: oklch(99% 0 0);
+  --accent-fill: var(--accent);
+  --accent-fill-hover: var(--accent-strong);
+  --on-accent-fill: oklch(99% 0 0);
+  --bg-0: oklch(96.5% 0.008 265);
+  --bg-1: oklch(95% 0.01 265);
+  --surface-solid: oklch(99.5% 0.002 265);
+  --surface-raised: oklch(100% 0 0);
+  --surface-sunken: oklch(96% 0.008 265);
+  --surface-hover: oklch(30% 0.05 265 / 0.045);
+  --surface-active: oklch(30% 0.05 265 / 0.08);
+
+  --surface-glass: oklch(99% 0.005 265 / 0.62);
+  --surface-glass-strong: oklch(99% 0.005 265 / 0.84);
+  --glass-tint: oklch(100% 0 0 / 0.5);
+  --stroke-glass: oklch(30% 0.05 265 / 0.1);
+  --stroke-glass-top: oklch(100% 0 0 / 0.9);
+  --stroke: oklch(30% 0.05 265 / 0.09);
+  --stroke-strong: oklch(30% 0.05 265 / 0.17);
+
+  --text-1: oklch(22% 0.02 265);
+  --text-2: oklch(40% 0.02 265);
+  --text-3: oklch(50% 0.02 265);
+
+  --accent: oklch(54% 0.21 var(--accent-h));
+  --accent-strong: oklch(48% 0.21 var(--accent-h));
+  --accent-text: oklch(45% 0.2 var(--accent-h));
+  --accent-soft: oklch(54% 0.21 var(--accent-h) / 0.12);
+  --accent-softer: oklch(54% 0.21 var(--accent-h) / 0.06);
+
+  --ok: oklch(50% 0.14 155);
+  /* 48%: 4.5:1 as badge text on warn-soft. */
+  --warn: oklch(48% 0.13 70);
+  --err: oklch(53% 0.2 25);
+  --ok-soft: oklch(50% 0.14 155 / 0.12);
+  --warn-soft: oklch(55% 0.13 70 / 0.14);
+  --err-soft: oklch(53% 0.2 25 / 0.1);
+
+  --src-anthropic: oklch(58% 0.16 50);
+  --src-openai: oklch(52% 0.12 170);
+  --src-google: oklch(52% 0.17 255);
+  --src-cursor: oklch(35% 0.02 265);
+  --src-copilot: oklch(52% 0.19 340);
+  --src-local: oklch(52% 0.19 305);
+  --src-generic: oklch(50% 0.03 265);
+
+  --series-1: oklch(54% 0.21 275);
+  --series-2: oklch(60% 0.12 190);
+  --series-3: oklch(66% 0.15 65);
+  --series-4: oklch(56% 0.2 345);
+  --series-5: oklch(62% 0.15 140);
+  --series-6: oklch(50% 0.14 240);
+  --series-7: oklch(60% 0.03 265);
+
+  --aurora-a: oklch(80% 0.11 280 / 0.5);
+  --aurora-b: oklch(86% 0.08 195 / 0.5);
+  --shadow-1: 0 1px 2px oklch(30% 0.05 265 / 0.06), 0 8px 24px -10px oklch(30% 0.05 265 / 0.14);
+  --shadow-2: 0 2px 4px oklch(30% 0.05 265 / 0.06), 0 24px 64px -16px oklch(30% 0.05 265 / 0.28);
+  --mark-bg: oklch(88% 0.14 90 / 0.7);
+  --mark-text: oklch(28% 0.06 80);
+
+  --diff-add: oklch(60% 0.15 155 / 0.13);
+  --diff-del: oklch(60% 0.2 25 / 0.11);
+  --code-key: oklch(48% 0.2 300);
+  --code-str: oklch(45% 0.13 150);
+  --code-num: oklch(50% 0.14 60);
+  --code-fn: oklch(47% 0.16 245);
+  --code-com: oklch(52% 0.02 265);
+  --code-type: oklch(46% 0.11 200);
+}
+
+[data-density='compact'] {
+  --fs-base: 13px;
+  --fs-sm: 12px;
+  --fs-xs: 11px;
+  --row-h: 34px;
+  --control-h: 28px;
+  --gap-3: 10px;
+  --gap-4: 12px;
+  --gap-5: 18px;
+  --gap-6: 24px;
+  --page-pad: 20px;
+  --topbar-h: 48px;
+  --rail-w: 200px;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --stroke: oklch(100% 0 0 / 0.28);
+    --stroke-strong: oklch(100% 0 0 / 0.45);
+    --stroke-glass: oklch(100% 0 0 / 0.4);
+    --text-2: oklch(90% 0.01 265);
+    --text-3: oklch(82% 0.01 265);
+    --surface-glass: var(--surface-solid);
+    --surface-glass-strong: var(--surface-solid);
+  }
+  [data-theme='light'] {
+    --stroke: oklch(20% 0.02 265 / 0.4);
+    --stroke-strong: oklch(20% 0.02 265 / 0.6);
+    --stroke-glass: oklch(20% 0.02 265 / 0.5);
+    --text-2: oklch(28% 0.02 265);
+    --text-3: oklch(36% 0.02 265);
+  }
+}
+
+/* Reduced transparency: glass becomes the solid surface. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme='light'] {
+    --surface-glass: var(--surface-solid);
+    --surface-glass-strong: var(--surface-raised);
+  }
+}

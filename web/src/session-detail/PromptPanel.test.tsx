@@ -1,0 +1,116 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setTransport } from '../lib/api';
+import type { Session } from '../lib/types';
+import { mockFetch } from '../mock';
+import { resetPrompts } from '../mock/prompts';
+import { getStore, resetStore } from '../mock/sessions';
+import { renderRoute } from '../test/render';
+
+beforeEach(() => {
+  resetStore();
+  resetPrompts();
+  setTransport(mockFetch);
+});
+
+const pick = (live: boolean, source = 'claudecode'): Session => {
+  const s = getStore()
+    .all()
+    .find((x) => x.source === source && x.relation === '' && (Date.now() - x.last_at < 2 * 60_000) === live);
+  if (!s) throw new Error(`mock store has no ${live ? 'live' : 'idle'} ${source} session`);
+  return s;
+};
+
+const prompts = (calls: ReturnType<typeof vi.fn>): unknown[] => calls.mock.calls.filter((c) => String(c[0]).endsWith('/prompt'));
+
+async function open(s: Session): Promise<{ user: ReturnType<typeof userEvent.setup>; calls: ReturnType<typeof vi.fn> }> {
+  const user = userEvent.setup();
+  const calls = vi.fn(mockFetch);
+  renderRoute(`/sessions/${encodeURIComponent(s.id)}`, calls);
+  await screen.findByRole('textbox', { name: 'Prompt for this session' });
+  return { user, calls };
+}
+
+describe('Prompt panel', () => {
+  it('sends the prompt with the chosen mode and follows the run to the answer', async () => {
+    const { user, calls } = await open(pick(false));
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send).toBeDisabled();
+
+    await user.click(screen.getByRole('radio', { name: 'Edit files' }));
+    await user.click(screen.getByRole('button', { name: 'Run options: Session defaults' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Model' }));
+    await user.click(await screen.findByRole('option', { name: 'Haiku (latest)' }));
+    await user.click(screen.getByRole('combobox', { name: 'Effort' }));
+    await user.click(await screen.findByRole('option', { name: 'High' }));
+    await user.type(screen.getByRole('textbox', { name: 'Spending cap in dollars' }), '2.5');
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'shot.png', { type: 'image/png' });
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('no file input');
+    await user.upload(fileInput, png);
+    expect(await screen.findByRole('img', { name: 'shot.png' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Run options: Haiku · high effort · $2.50 cap' })).toBeInTheDocument();
+    const box = screen.getByRole('textbox', { name: 'Prompt for this session' });
+    await user.type(box, 'check{Shift>}{Enter}{/Shift}src/app.ts');
+    expect(box).toHaveValue('check\nsrc/app.ts');
+    await user.clear(box);
+    await user.type(box, 'check src/app.ts{Enter}');
+
+    const card = await screen.findByRole('region', { name: 'Prompt run' });
+    expect(within(card).getByText('check src/app.ts')).toBeInTheDocument();
+    expect(await within(card).findByText('Looked at src/app.ts: nothing to change.')).toBeInTheDocument();
+    expect(within(card).getByText('Done')).toBeInTheDocument();
+    expect(within(card).getByText(/\$0\.04 of \$2\.50 · 2 turns/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('');
+
+    const sent = prompts(calls);
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(String((sent[0] as [string, RequestInit])[1].body))).toEqual({
+      prompt: 'check src/app.ts',
+      permission_mode: 'acceptEdits',
+      model: 'haiku',
+      effort: 'high',
+      budget_usd: 2.5,
+      images: [{ media_type: 'image/png', data: 'iVBORw==' }],
+      force: false,
+    });
+    expect(screen.queryByRole('img', { name: 'shot.png' })).not.toBeInTheDocument();
+    expect(within(card).getByText(/1 image/)).toBeInTheDocument();
+  });
+
+  it('asks before sending into a session that was active moments ago', async () => {
+    const { user, calls } = await open(pick(true));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'keep going');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(/may still be open elsewhere/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Prompt run' })).not.toBeInTheDocument();
+
+    expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('keep going');
+    await user.click(screen.getByRole('button', { name: 'Send anyway' }));
+    expect(await screen.findByRole('region', { name: 'Prompt run' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('');
+    const bodies = prompts(calls).map((c) => JSON.parse(String((c as [string, RequestInit])[1].body)) as { force: boolean });
+    expect(bodies.map((b) => b.force)).toEqual([false, true]);
+  });
+
+  it('shows a failed run with the reason', async () => {
+    const { user } = await open(pick(false));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'please fail');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    const card = await screen.findByRole('region', { name: 'Prompt run' });
+    await waitFor(() => expect(within(card).getByText('Failed')).toBeInTheDocument());
+    expect(within(card).getByRole('alert')).toHaveTextContent('Claude Code reported an error');
+  });
+
+  it('is not offered for tools that cannot be resumed', async () => {
+    const other = getStore()
+      .all()
+      .find((x) => x.source !== 'claudecode' && x.relation === '');
+    if (!other) throw new Error('mock store has no non-Claude session');
+    renderRoute(`/sessions/${encodeURIComponent(other.id)}`, mockFetch);
+    await screen.findByRole('region', { name: 'Transcript' });
+    expect(screen.queryByRole('textbox', { name: 'Prompt for this session' })).not.toBeInTheDocument();
+  });
+});

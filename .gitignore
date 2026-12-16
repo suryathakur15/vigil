@@ -1,0 +1,17 @@
+bin/
+web/node_modules/
+web/dist/
+*.log
+.DS_Store
+coverage.out
+.env
+.env.*
+
+# Local planning notes and agent settings: never published
+.aw
+.aw_docs
+.claude
+
+# Playwright output
+web/test-results/
+web/playwright-report/

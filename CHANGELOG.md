@@ -1,0 +1,72 @@
+# Changelog
+
+## 0.1.5 — 2026-12-16
+
+- Windows and Linux support. Tool folders come from the operating system on each computer (home folder and the
+  per-user application folder), and `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured.
+- `vigil install` uses a Task Scheduler task on Windows and a systemd user service on Linux (launchd on macOS, as
+  before). `vigil serve` accepts `--home`, `--addr` and `--background`.
+- Keep awake works on Windows (built in) and Linux (`systemd-inhibit`).
+- Programs are found through bash and other POSIX login shells, not only zsh. On Windows they are found on `PATH`.
+- Step-by-step README for all three systems.
+- MIT license.
+
+## 0.1.4 — 2026-12-15
+
+- Send a prompt to an existing Claude Code session from its page, with a model, effort, spending cap and images,
+  and follow the run live.
+- Claude Desktop: sessions it ran are tagged with the title and archive state set in the app.
+- Session page: a larger reading area, a collapsible header and a redesigned input box.
+- Sessions filters are kept in the URL.
+
+## 0.1.3 — 2026-12-15
+
+- Optional: keep the computer awake while agents are working (Settings).
+
+## 0.1.2 — 2026-12-13
+
+- New session dialog: folder suggestions are Vigil's own list and close on any click outside, on Escape and after a
+  choice (the browser's built-in list could stay open).
+- Page changes are instant: the transition animation swallowed clicks for about a quarter second after navigating.
+- Safari: closing a dialog returns focus to the control that opened it.
+- A price change no longer shows the old cost for a moment on screens opened afterwards.
+- Browser suite passes in Chromium, Firefox and WebKit.
+
+## 0.1.1 — 2026-12-13
+
+- Start a new session from the UI (tmux + Terminal).
+- Home page redesigned; pages no longer contain scrolling sub-sections (tabs instead).
+- Each computer has an id and a name, recorded in every sealed vault segment.
+- Search: the kind filter no longer needs a join (index schema 3, upgraded in place).
+- Gemini CLI: checked against a real chat file; the session context block is no longer shown as the first prompt.
+- Price for GPT-5.6 Luna.
+- `vigil uninstall` waits until the daemon has stopped.
+
+## 0.1.0 — 2026-12-13
+
+First release. Observe-only.
+
+### Sources
+- Claude Code (with subagents), Codex, GitHub Copilot CLI, Cursor: checked against real data.
+- Gemini CLI, ChatGPT export, Claude.ai export: built from documentation, not yet checked against real data.
+
+### Storage
+- Append-only vault with per-record checksums, sealed and compressed segments, and a hash-chained manifest.
+- SQLite index with full-text search and hourly rollups, rebuildable from the vault.
+- Crash recovery with no loss and no duplicates; daily index snapshots.
+
+### Interface
+- Pulse, Sessions, Session detail, Search, Analytics, Projects, Facts, Vault, Settings; command palette; dark and
+  light themes.
+- Session detail: per-message tokens and estimated cost, subagents shown inside the parent timeline.
+- Live activity for sessions of any length.
+- Settings: price list editable; saving recomputes every stored cost.
+
+### Operations
+- `vigil install`, `uninstall`, `doctor`, `verify`, `reindex`, `snapshot`, `import`.
+- Loopback only, token on every request, no outbound network calls.
+
+### Known limits
+- Cost figures are estimates from a small bundled price table; unpriced models count as $0.
+- Cursor stores no token counts, so Cursor sessions have no tokens or cost.
+- macOS only (launchd install; paths of the tools' data).

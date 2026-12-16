@@ -1,0 +1,179 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+  min-height: 0;
+  animation: rise-in 240ms var(--ease-out);
+}
+.hero {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: var(--r-card);
+  color: var(--text-3);
+  transition: box-shadow var(--t-fade);
+}
+.box:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--stroke-glass-top),
+    0 0 0 1px var(--accent),
+    0 0 0 4px var(--accent-soft);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  font-size: var(--fs-lg);
+  color: var(--text-1);
+}
+.input::placeholder {
+  color: var(--text-3);
+}
+.input:focus-visible {
+  outline: none;
+}
+.busy {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+  flex: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface-solid);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-1);
+}
+.count {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 18px;
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--stroke);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.hit {
+  display: block;
+  padding: 11px 14px 12px;
+  border-radius: 12px;
+  transition: background-color 80ms linear;
+}
+.hit:hover {
+  background: var(--surface-hover);
+}
+.hit[data-active='true'] {
+  background: var(--accent-softer);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.hitHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hitTitle {
+  font-weight: 560;
+  flex: 0 1 auto;
+}
+.hitMeta {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  flex: none;
+  max-width: 180px;
+}
+.hitMeta:last-child {
+  margin-left: auto;
+}
+.snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 6px 0 0 28px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.example {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke-strong);
+  background: var(--surface-hover);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition:
+    background-color var(--t-fade),
+    color var(--t-fade);
+}
+.example:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/*
+ * Local copies of the shared keyframes in base.css. CSS Modules rewrites every animation name in this file to a
+ * file-local one, so a keyframe defined only in the global stylesheet is never found and the animation does not run.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

@@ -1,0 +1,117 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--gap-4);
+}
+
+.card {
+  --tint: oklch(72% 0.15 var(--hue));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  padding: 18px 18px 16px;
+  background: var(--surface-solid);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  animation: rise-in 360ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 35ms);
+  transition: transform var(--t-move) var(--ease-out);
+}
+.card:hover {
+  transform: translateY(-2px);
+}
+:global([data-theme='light']) .card {
+  --tint: oklch(52% 0.17 var(--hue));
+}
+
+.glow {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -90px;
+  top: -110px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--tint) 26%, transparent), transparent);
+  pointer-events: none;
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--tint);
+  background: color-mix(in oklch, var(--tint) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tint) 28%, transparent);
+  flex: none;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  color: var(--text-2);
+  letter-spacing: 0;
+}
+.copy {
+  opacity: 0;
+  transition: opacity var(--t-fade);
+}
+.card:hover .copy,
+.copy:focus-within {
+  opacity: 1;
+}
+
+.value {
+  position: relative;
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 34px;
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.detail {
+  position: relative;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/*
+ * Local copies of the shared keyframes in base.css. CSS Modules rewrites every animation name in this file to a
+ * file-local one, so a keyframe defined only in the global stylesheet is never found and the animation does not run.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+a.detail {
+  display: block;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--stroke-strong);
+  text-underline-offset: 3px;
+}
+a.detail:hover {
+  color: var(--text-1);
+  text-decoration-color: currentColor;
+}

@@ -1,0 +1,604 @@
+.shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) 0;
+  height: 100dvh;
+  padding: 10px;
+  gap: 10px;
+  isolation: isolate;
+  transition: grid-template-columns 300ms var(--ease-out);
+}
+/* While the rail is dragged: follow the pointer exactly, and never select text. */
+.shell[data-resizing='true'] {
+  transition: none;
+  user-select: none;
+  cursor: col-resize;
+}
+.railResizer {
+  position: absolute;
+  z-index: 5;
+  top: 24px;
+  bottom: 24px;
+  left: calc(10px + var(--rail-w) - 2px);
+  width: 14px;
+  border-radius: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.shell[data-rail='collapsed'] .railResizer {
+  left: calc(10px + var(--rail-w-collapsed) - 2px);
+}
+.railResizer::after {
+  content: '';
+  position: absolute;
+  inset: 30% 5px;
+  border-radius: 2px;
+  background: var(--stroke-strong);
+  opacity: 0;
+  transition: opacity var(--t-fade);
+}
+.railResizer:hover::after,
+.railResizer:focus-visible::after,
+.shell[data-resizing='true'] .railResizer::after {
+  opacity: 1;
+  background: var(--accent);
+}
+.shell[data-rail='collapsed'] {
+  grid-template-columns: var(--rail-w-collapsed) minmax(0, 1fr) 0;
+}
+.shell[data-inspector='open'] {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--inspector-w);
+}
+.shell[data-rail='collapsed'][data-inspector='open'] {
+  grid-template-columns: var(--rail-w-collapsed) minmax(0, 1fr) var(--inspector-w);
+}
+.shell[data-inspector='closed'] {
+  column-gap: 10px;
+}
+
+/* Aurora: two slow, very low-contrast colour fields. Fixed size, GPU-composited. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg-0);
+  pointer-events: none;
+}
+.auroraA,
+.auroraB {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+.auroraA {
+  width: 62vw;
+  height: 62vw;
+  left: -18vw;
+  top: -30vw;
+  background: radial-gradient(closest-side, var(--aurora-a), transparent);
+  animation: drift-a 46s ease-in-out infinite alternate;
+}
+.auroraB {
+  width: 54vw;
+  height: 54vw;
+  right: -14vw;
+  bottom: -26vw;
+  background: radial-gradient(closest-side, var(--aurora-b), transparent);
+  animation: drift-b 58s ease-in-out infinite alternate;
+}
+@keyframes drift-a {
+  to {
+    transform: translate3d(14vw, 10vh, 0) scale(1.12);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-12vw, -12vh, 0) scale(1.08);
+  }
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.skip:focus {
+  top: 16px;
+}
+
+/* Rail */
+.rail {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-panel);
+  padding: 14px 10px 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+.brand {
+  border-radius: 10px;
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px 16px;
+  height: 46px;
+}
+.brand svg {
+  flex: none;
+}
+.wordmark {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+.navSecondary {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color var(--t-fade),
+    background-color var(--t-fade);
+}
+.navLink:hover {
+  color: var(--text-1);
+  background: var(--surface-hover);
+}
+.navLink[data-active='true'] {
+  color: var(--text-1);
+}
+.navActive {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 30%, transparent);
+  z-index: -1;
+}
+.navIcon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.navLink[data-active='true'] .navIcon {
+  color: var(--accent-text);
+  /* The active icon is tinted and heavier, not only sitting on a background. */
+  fill: color-mix(in oklch, var(--accent) 24%, transparent);
+}
+.navLink[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.navLabel {
+  transition: opacity var(--t-fade);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.navCount {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.railFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 4px 0 11px;
+  margin-top: 8px;
+  border-top: 1px solid var(--stroke-glass);
+}
+.railStatus {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  white-space: nowrap;
+}
+.railToggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-control);
+  color: var(--text-3);
+  flex: none;
+  transition:
+    background-color var(--t-fade),
+    color var(--t-fade);
+}
+.railToggle:hover {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+.rail[data-collapsed='true'] .wordmark,
+.rail[data-collapsed='true'] .railStatus {
+  display: none;
+}
+/* Hidden from sight only: the label is still the link's accessible name on the icon rail. */
+.rail[data-collapsed='true'] .navLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rail[data-collapsed='true'] .navLink {
+  justify-content: center;
+  padding: 0;
+}
+.rail[data-collapsed='true'] .brand {
+  justify-content: center;
+  padding: 2px 0 16px;
+}
+.rail[data-collapsed='true'] .railFoot {
+  justify-content: center;
+  padding-left: 4px;
+}
+.rail[data-collapsed='true'] .navCount {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 14px;
+  height: 14px;
+  font-size: 9.5px;
+  padding: 0 3px;
+}
+
+/* Centre column */
+.center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 10px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  height: var(--topbar-h);
+  padding: 0 10px 0 18px;
+  border-radius: var(--r-panel);
+  flex: none;
+}
+.crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.crumbTitle {
+  font-size: var(--fs-lg);
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+.crumbSub {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.topSearch {
+  flex: 0 1 380px;
+  min-width: 0;
+}
+/* With the inspector open the bar is narrow: the palette and `/` still reach search. */
+@media (max-width: 1560px) {
+  .shell[data-inspector='open'] .topSearch {
+    display: none;
+  }
+}
+.topSearchInput {
+  width: 100%;
+  border-radius: 999px;
+  padding: 0 14px;
+}
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+}
+.streamState {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.paletteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control-h);
+  padding: 0 6px 0 11px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--stroke-glass);
+  background: var(--surface-hover);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition:
+    background-color var(--t-fade),
+    color var(--t-fade);
+}
+.paletteButton:hover {
+  background: var(--surface-active);
+  color: var(--text-1);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  position: relative;
+}
+.main:focus-visible {
+  outline: none;
+}
+.fallback {
+  padding: var(--page-pad);
+}
+
+.backfill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-radius: var(--r-card);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklch, var(--accent) 30%, transparent);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  flex: none;
+}
+.backfillBar {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: shimmer 1.6s linear infinite;
+  transform: translateX(-100%);
+}
+.backfillHint {
+  color: var(--text-2);
+  margin-left: auto;
+}
+
+/* Inspector */
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  animation: inspector-in 260ms var(--ease-out);
+}
+@keyframes inspector-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.inspectorHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px 12px 18px;
+  border-bottom: 1px solid var(--stroke-glass);
+  flex: none;
+}
+.inspectorHeading {
+  flex: 1;
+  min-width: 0;
+}
+.inspectorHeading h2 {
+  font-size: var(--fs-base);
+}
+.inspectorHeading p {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.inspectorBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 18px 24px;
+  animation: fade-in 160ms linear;
+}
+
+/* Shortcut sheet */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 32px;
+  padding: 4px 20px 22px;
+  overflow: auto;
+}
+.shortcutGroup {
+  margin: 12px 0 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.shortcutList {
+  margin: 0;
+}
+.shortcutRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.shortcutRow dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.or {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  margin: 0 3px;
+}
+
+/* Below 900px: the rail becomes a bottom bar. */
+@media (max-width: 900px) {
+  .shell,
+  .shell[data-rail='collapsed'],
+  .shell[data-inspector='open'],
+  .shell[data-rail='collapsed'][data-inspector='open'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .rail {
+    grid-row: 2;
+    flex-direction: row;
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .brand,
+  .railFoot,
+  .navSecondary {
+    display: none;
+  }
+  .navList {
+    flex-direction: row;
+    justify-content: space-between;
+    overflow: auto hidden;
+    gap: 0;
+  }
+  .navList li {
+    flex: 1;
+  }
+  .navLink {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 46px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  .rail[data-collapsed='true'] .navLabel {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .navCount,
+  .rail[data-collapsed='true'] .navCount {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 22px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  .center {
+    grid-row: 1;
+  }
+  .topSearch,
+  .newLabel,
+  .paletteButton span,
+  .streamText {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auroraA,
+  .auroraB {
+    animation: none;
+  }
+}
+
+/*
+ * Local copies of the shared keyframes in base.css. CSS Modules rewrites every animation name in this file to a
+ * file-local one, so a keyframe defined only in the global stylesheet is never found and the animation does not run.
+ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Estimates only. Prices are US dollars per million tokens, matched by substring of the model id, first match wins. Defaults follow list prices per model family as reported by third-party price trackers in December 2026; they were not checked against the providers' own pages and may not match current pricing or your plan. A cache price of 0 means the price was not known, not that it is free. Override or add entries in ~/.vigil/prices.json (same format; your entries are checked first). Models with no entry are counted as $0 and listed as unpriced.",
+  "models": [
+    { "match": "fable-5-1", "provider": "Anthropic", "input": 10.0, "output": 50.0, "cache_read": 0.25, "cache_write": 12.5 },
+    { "match": "fable",  "provider": "Anthropic", "input": 10.0, "output": 50.0, "cache_read": 1.0,  "cache_write": 12.5 },
+    { "match": "opus",   "provider": "Anthropic", "input": 15.0, "output": 75.0, "cache_read": 1.5,  "cache_write": 18.75 },
+    { "match": "sonnet", "provider": "Anthropic", "input": 3.0,  "output": 15.0, "cache_read": 0.3,  "cache_write": 3.75 },
+    { "match": "haiku",  "provider": "Anthropic", "input": 1.0,  "output": 5.0,  "cache_read": 0.1,  "cache_write": 1.25 },
+    { "match": "gpt-5.5-pro", "provider": "OpenAI", "input": 30.0, "output": 180.0, "cache_read": 0, "cache_write": 0 },
+    { "match": "gpt-5.5",     "provider": "OpenAI", "input": 5.0,  "output": 30.0,  "cache_read": 0.5, "cache_write": 0 },
+    { "match": "gpt-5.6-luna", "provider": "OpenAI", "input": 0.2, "output": 1.2, "cache_read": 0.02, "cache_write": 0 },
+    { "match": "gpt-6-luna",  "provider": "OpenAI", "input": 0.1,  "output": 0.5,   "cache_read": 0, "cache_write": 0 },
+    { "match": "astra",       "provider": "OpenAI", "input": 8.0,  "output": 40.0,  "cache_read": 0.4, "cache_write": 0 }
+  ]
+}

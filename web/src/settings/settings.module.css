@@ -1,0 +1,337 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-sunken);
+  border: 1px solid var(--stroke);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.notice svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-5);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.row:first-child {
+  padding-top: 0;
+}
+.row:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rowLabel {
+  font-weight: 550;
+}
+.rowHint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.rowControl {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sourceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.sourceRow:first-child {
+  padding-top: 0;
+}
+.sourceRow:last-child {
+  border-bottom: 0;
+}
+.sourceMain {
+  min-width: 0;
+}
+.sourceHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail {
+  margin-top: 5px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.detail[data-error] {
+  color: var(--err);
+}
+.sourceCounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: oklch(99% 0 0);
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.25);
+  transition: transform var(--t-fade) var(--ease-out);
+}
+.swatch:hover {
+  transform: scale(1.1);
+}
+.swatch[aria-checked='true'] {
+  outline: 2px solid var(--text-1);
+  outline-offset: 2px;
+}
+
+.modelRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  align-items: center;
+  gap: var(--gap-4);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--stroke);
+  font-size: var(--fs-sm);
+}
+.modelRow:last-child {
+  border-bottom: 0;
+}
+.provider {
+  color: var(--text-3);
+}
+.fail {
+  margin-top: 10px;
+  color: var(--err);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 700px) {
+  .row,
+  .sourceRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .sourceCounts {
+    flex-direction: row;
+    gap: 12px;
+  }
+}
+
+/* Pricing */
+.prices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.priceIntro {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.priceIntro strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.priceFile {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.priceFile code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-active);
+  color: var(--text-1);
+  font-size: 12px;
+}
+.subheading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.priceEmpty {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+/* No scroll of its own in either direction: rows take their natural height and restack on a narrow window. */
+.priceTable {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.priceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) repeat(4, minmax(0, 0.75fr)) 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-sm);
+}
+.priceTable[data-readonly] .priceRow {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.priceTable[data-readonly] .priceRow:last-child {
+  border-bottom: 0;
+}
+.priceRow[data-head] {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.priceMore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--stroke);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.priceMoreButton {
+  color: var(--accent-text);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.priceMoreButton:hover {
+  text-decoration: underline;
+}
+.priceRow > span {
+  min-width: 0;
+}
+.priceNum {
+  text-align: right;
+}
+.priceInput {
+  display: flex;
+  width: 100%;
+}
+.priceInput.priceNum input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.priceInput:has(input[aria-invalid='true']) {
+  border-color: var(--err);
+  box-shadow: 0 0 0 3px var(--err-soft);
+}
+.missing .modelRow {
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+}
+.priceActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.priceStatus {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.problems {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--err);
+  font-size: var(--fs-sm);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-5);
+}
+.panel[hidden] {
+  display: none;
+}
+
+/* Narrow window: match and provider on one line, the four prices under them, each with its own label. */
+@media (max-width: 700px) {
+  .priceRow[data-head] {
+    display: none;
+  }
+  .priceRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 32px;
+    row-gap: 4px;
+    padding: 8px 0;
+  }
+  .priceRow > span:nth-child(1) {
+    grid-column: 1 / 4;
+  }
+  .priceRow > span:nth-child(2) {
+    grid-column: 4 / 6;
+  }
+  .priceRow > span[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-3);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-align: right;
+  }
+  .priceRow > span:nth-child(7) {
+    grid-row: 2;
+    grid-column: 5;
+    align-self: end;
+  }
+}
+
+.machineForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.machineForm > span {
+  width: min(260px, 46vw);
+}
+.saved {
+  margin-top: 10px;
+  color: var(--ok);
+  font-size: var(--fs-sm);
+}

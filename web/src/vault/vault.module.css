@@ -1,0 +1,163 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-4);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-4);
+}
+.wide {
+  grid-column: span 2;
+}
+
+.integrity {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--stroke);
+  color: var(--text-2);
+}
+.verdict[data-ok='true'] {
+  background: var(--ok-soft);
+  border-color: color-mix(in oklch, var(--ok) 30%, transparent);
+  color: var(--ok);
+}
+.verdict[data-ok='false'] {
+  background: var(--err-soft);
+  border-color: color-mix(in oklch, var(--err) 30%, transparent);
+  color: var(--err);
+}
+.verdict svg {
+  flex: none;
+}
+.verdictTitle {
+  font-weight: 600;
+  color: var(--text-1);
+}
+.verdictSub {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.problems {
+  margin: 0;
+  padding: 10px 14px 10px 30px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--stroke);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.problemsMore {
+  align-self: flex-start;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.problemsMore:hover {
+  text-decoration: underline;
+}
+.panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-4);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  min-height: 20px;
+  overflow-wrap: anywhere;
+}
+.fail {
+  color: var(--err);
+}
+.done {
+  color: var(--text-2);
+}
+
+.growth {
+  margin: 0;
+}
+.growthSvg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  overflow: visible;
+}
+.growthAxis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--stroke);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lag {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lagRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.lagRow:last-child {
+  border-bottom: 0;
+}
+.lagCount {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.lagWhen {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-basis: 100%;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 1100px) {
+  .panel,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wide {
+    grid-column: auto;
+  }
+}
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

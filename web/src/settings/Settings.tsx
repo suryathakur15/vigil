@@ -1,0 +1,314 @@
+import { Camera, Check, Info, Laptop, Moon, Sun } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { usePrefs } from '../app/prefs';
+import { errorMessage } from '../lib/api';
+import { compact, counted, dateTime, exact, modelLabel, relativeTime } from '../lib/format';
+import { ACCENTS } from '../lib/prefs';
+import { useHealth, useMachine, useModels, usePrices, useSaveMachine, useSnapshotVault, useSources, useVaultStatus } from '../lib/queries';
+import type { ModelInfo, Source } from '../lib/types';
+import { useTabParam } from '../lib/tabParam';
+import { Badge, Button, Segmented, TabPanel, Tabs, TextInput, Toggle } from '../ui/controls';
+import { EmptyState, QueryBoundary, Skeleton } from '../ui/feedback';
+import { Card, KeyValues, Page, PageHeader, SourceBadge } from '../ui/surfaces';
+import { PriceEditor } from './Prices';
+import s from './settings.module.css';
+
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p className={s.notice} role="note">
+      <Info size={14} aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className={s.row}>
+      <div className={s.rowText}>
+        <span className={s.rowLabel}>{label}</span>
+        {hint && <span className={s.rowHint}>{hint}</span>}
+      </div>
+      <div className={s.rowControl}>{children}</div>
+    </div>
+  );
+}
+
+const STATUS = {
+  ok: { tone: 'ok', label: 'Reading' },
+  no_data: { tone: 'neutral', label: 'No data' },
+  error: { tone: 'err', label: 'Error' },
+} as const;
+
+function SourceRows({ sources }: { sources: Source[] }) {
+  return (
+    <ul className={s.list}>
+      {sources.map((x) => (
+        <li key={x.id} className={s.sourceRow}>
+          <div className={s.sourceMain}>
+            <div className={s.sourceHead}>
+              <SourceBadge source={x.id} label={x.name} />
+              <Badge tone={STATUS[x.status].tone}>{x.kind === 'metadata' && x.status === 'ok' ? 'Tagging' : STATUS[x.status].label}</Badge>
+              {x.verified ? (
+                <Badge tone="accent" title="Checked against real data on this machine">
+                  <Check aria-hidden /> Verified
+                </Badge>
+              ) : (
+                <Badge title="Built from documentation; not yet checked against real data on this machine">Unverified</Badge>
+              )}
+            </div>
+            <p className={`${s.detail} mono`} data-error={x.status === 'error' || undefined}>
+              {x.detail || 'No path reported'}
+            </p>
+          </div>
+          <div className={`${s.sourceCounts} num`}>
+            {x.kind === 'metadata' ? (
+              <span title="Adds the app name and titles to sessions another source reads">Tags {counted(x.sessions, 'session')}</span>
+            ) : (
+              <>
+                <span>{counted(x.sessions, 'session')}</span>
+                <span>{counted(x.messages, 'message', undefined, compact)}</span>
+              </>
+            )}
+            <span>{x.last_at ? relativeTime(x.last_at) : 'never'}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Appearance() {
+  const { prefs, update } = usePrefs();
+  return (
+    <Card title="Appearance" subtitle="Saved in this browser">
+      <Row label="Theme" hint="System follows your operating system">
+        <Segmented
+          label="Theme"
+          value={prefs.theme}
+          onChange={(theme) => update({ theme })}
+          options={[
+            { value: 'dark', label: <><Moon aria-hidden /> Dark</> },
+            { value: 'light', label: <><Sun aria-hidden /> Light</> },
+            { value: 'system', label: <><Laptop aria-hidden /> System</> },
+          ]}
+        />
+      </Row>
+      <Row label="Accent" hint="Used for focus, selection and primary actions">
+        <div className={s.swatches} role="radiogroup" aria-label="Accent colour">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              role="radio"
+              aria-checked={prefs.accent === a.id}
+              aria-label={a.label}
+              title={a.label}
+              className={s.swatch}
+              style={{ background: `oklch(66% 0.19 ${a.hue})` }}
+              onClick={() => update({ accent: a.id })}
+            >
+              {prefs.accent === a.id && <Check size={14} aria-hidden />}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label="Density" hint="Compact fits more rows on screen">
+        <Segmented
+          label="Density"
+          value={prefs.density}
+          onChange={(density) => update({ density })}
+          options={[
+            { value: 'comfortable', label: 'Comfortable' },
+            { value: 'compact', label: 'Compact' },
+          ]}
+        />
+      </Row>
+      <Row label="Reduce motion" hint="Your system setting is always honoured; this turns motion off here as well">
+        <Toggle label="Reduce motion" hideLabel checked={prefs.reduceMotion} onChange={(reduceMotion) => update({ reduceMotion })} />
+      </Row>
+    </Card>
+  );
+}
+
+function Pricing({ models }: { models: ModelInfo[] }) {
+  if (models.length === 0) return <EmptyState title="No models seen yet">Models appear here after the first session is archived.</EmptyState>;
+  return (
+    <ul className={s.list}>
+      {models.map((m) => (
+        <li key={m.id} className={s.modelRow}>
+          <span className="mono truncate" title={m.id}>{modelLabel(m.id)}</span>
+          <span className={s.provider}>{m.provider || 'unknown provider'}</span>
+          {m.priced ? <Badge tone="ok">Priced</Badge> : <Badge tone="warn" title="No price matches this model, so its cost is not counted">No price</Badge>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A name is 1 to 60 characters on one line; the same rule the daemon applies. */
+export function machineNameError(name: string): string | null {
+  const n = name.trim();
+  if (n === '') return 'Enter a name.';
+  if (n.length > 60) return 'Use 60 characters or fewer.';
+  if (/[\r\n]/.test(n)) return 'Use a single line.';
+  return null;
+}
+
+function ThisComputer() {
+  const machine = useMachine();
+  const save = useSaveMachine();
+  const [draft, setDraft] = useState<string | null>(null);
+  const saved = machine.data?.name ?? '';
+  const name = draft ?? saved;
+  const problem = draft === null ? null : machineNameError(name);
+  const dirty = draft !== null && name.trim() !== saved;
+  const submit = (): void => {
+    if (!dirty || problem) return;
+    save.mutate(name.trim(), { onSuccess: () => setDraft(null) });
+  };
+  return (
+    <Card title="This computer" subtitle="The name is shown next to history from this machine. The id is fixed and written into every sealed vault segment.">
+      <QueryBoundary query={machine} skeleton={<Skeleton height={96} radius={10} />} errorTitle="Could not load this computer's name" compactError>
+        {(m) => (
+          <>
+            <Row label="Name" hint="1 to 60 characters">
+              <form
+                className={s.machineForm}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
+              >
+                <TextInput
+                  value={name}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    if (save.isError) save.reset();
+                  }}
+                  aria-label="Name of this computer"
+                  aria-invalid={problem !== null || undefined}
+                  maxLength={80}
+                  spellCheck={false}
+                  disabled={save.isPending}
+                />
+                <Button type="submit" variant="primary" loading={save.isPending} disabled={!dirty || problem !== null}>
+                  Save name
+                </Button>
+              </form>
+            </Row>
+            <Row label="Id" hint="Read-only">
+              <span className="mono">{m.id || 'not reported'}</span>
+            </Row>
+            <div aria-live="polite">
+              {problem && <p className={s.fail}>{problem}</p>}
+              {save.isError && <p className={s.fail}>Could not save the name: {errorMessage(save.error)}</p>}
+              {save.isSuccess && draft === null && <p className={s.saved}>Saved.</p>}
+            </div>
+          </>
+        )}
+      </QueryBoundary>
+    </Card>
+  );
+}
+
+function Snapshots() {
+  const vault = useVaultStatus();
+  const snapshot = useSnapshotVault();
+  const last = snapshot.data ?? vault.data?.last_snapshot ?? null;
+  return (
+    <Card title="Snapshots" subtitle="A snapshot is a copy of the index. The vault itself never needs one.">
+      <Row label="Last snapshot" hint={last ? last.path : 'None written yet'}>
+        <span className="num">{last ? `${relativeTime(last.at)} · ${dateTime(last.at)}` : '–'}</span>
+      </Row>
+      <Row label="Write a snapshot" hint="A snapshot schedule cannot be set from the UI yet; the API does not expose it">
+        <Button icon={<Camera />} loading={snapshot.isPending} onClick={() => snapshot.mutate()}>
+          Snapshot now
+        </Button>
+      </Row>
+      <div aria-live="polite">{snapshot.isError && <p className={s.fail}>Snapshot failed: {errorMessage(snapshot.error)}</p>}</div>
+    </Card>
+  );
+}
+
+const TAB_IDS = ['appearance', 'sources', 'pricing', 'system'] as const;
+const TABS = [
+  { value: 'appearance', label: 'Appearance' },
+  { value: 'sources', label: 'Sources' },
+  { value: 'pricing', label: 'Pricing' },
+  { value: 'system', label: 'This computer and system' },
+] as const;
+
+export default function Settings() {
+  const [tab, setTab] = useTabParam(TAB_IDS);
+  const sources = useSources();
+  const models = useModels();
+  const prices = usePrices();
+  const health = useHealth();
+  const host = window.location.host || '127.0.0.1';
+
+  return (
+    <Page width="narrow">
+      <PageHeader title="Settings" subtitle="Vigil runs on this machine and makes no outbound network calls." />
+
+      <div>
+        <Tabs label="Settings sections" value={tab} onChange={setTab} tabs={TABS}>
+          <TabPanel value="appearance" className={s.panel}>
+            <Appearance />
+          </TabPanel>
+
+          <TabPanel value="sources" className={s.panel}>
+            <Card title="Sources" subtitle="Every agent tool Vigil knows how to read">
+              <QueryBoundary query={sources} skeleton={<Skeleton height={220} radius={10} />} errorTitle="Could not load sources" compactError>
+                {(list) => <SourceRows sources={list} />}
+              </QueryBoundary>
+              <Notice>Sources cannot be switched on or off, or pointed at another path, from the UI yet. The API reports them read-only.</Notice>
+            </Card>
+          </TabPanel>
+
+          {/* Kept mounted so unsaved price edits survive a look at another tab. */}
+          <TabPanel value="pricing" keepMounted className={s.panel}>
+            <Card title="Pricing" subtitle="What each model costs, used to estimate every cost Vigil shows">
+              <QueryBoundary query={prices} skeleton={<Skeleton height={260} radius={10} />} errorTitle="Could not load prices" compactError>
+                {(p) => <PriceEditor settings={p} models={models.data ?? []} />}
+              </QueryBoundary>
+            </Card>
+            <Card title="Models seen in your history" subtitle="Whether a price matches each one">
+              <QueryBoundary query={models} skeleton={<Skeleton height={180} radius={10} />} errorTitle="Could not load models" compactError>
+                {(list) => <Pricing models={list} />}
+              </QueryBoundary>
+            </Card>
+          </TabPanel>
+
+          <TabPanel value="system" className={s.panel}>
+            <ThisComputer />
+
+            <Snapshots />
+
+            <Card title="Network" subtitle="Where this UI is served from">
+              <KeyValues
+                items={[
+                  ['Address', <span key="h" className="mono">{host}</span>],
+                  ['Binding', 'Loopback only. Other machines cannot reach Vigil.'],
+                  ['Authentication', 'A local token, issued to this page by the daemon'],
+                ]}
+              />
+              <Notice>The port is set when the daemon starts. It cannot be changed from the UI.</Notice>
+            </Card>
+
+            <Card title="About">
+              <KeyValues
+                items={[
+                  ['Version', <span key="v" className="mono">{health.data?.version ?? (health.isError ? 'daemon not reachable' : '…')}</span>],
+                  ['Sessions archived', health.data ? exact(health.data.sessions) : '–'],
+                  ['Messages archived', health.data ? exact(health.data.messages) : '–'],
+                  ['Vault records', health.data ? exact(health.data.vault_records) : '–'],
+                ]}
+              />
+            </Card>
+          </TabPanel>
+        </Tabs>
+      </div>
+    </Page>
+  );
+}
