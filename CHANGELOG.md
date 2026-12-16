@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 — 2026-12-16
+## 1.0.0 — 2026-12-16
 
 - Install with npm: `npx vigil-dashboard` runs the dashboard and opens it in the browser; `npm install -g
   vigil-dashboard` installs the `vigil` command. Prebuilt binaries for macOS, Linux and Windows (x64 and arm64).
