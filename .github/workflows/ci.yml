@@ -1,9 +1,8 @@
 name: CI
 
+# Manual only (Actions -> CI -> "Run workflow"), to save Actions minutes.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
