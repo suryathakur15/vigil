@@ -69,7 +69,8 @@ export const SHORTCUTS: ReadonlyArray<{ group: string; items: ReadonlyArray<read
       ['e', 'Jump to the next error'],
       ['Enter', 'Expand or collapse the item'],
       ['i', 'Show the raw record'],
-      ['G', 'Jump to the end'],
+      ['G / End', 'Jump to the latest message'],
+      ['Home', 'Jump to the first message'],
     ],
   },
 ];
