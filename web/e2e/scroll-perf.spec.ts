@@ -115,6 +115,9 @@ test.describe('Scroll performance', () => {
         return (await height()) === before;
       }, { timeout: 30_000 })
       .toBe(true);
+    // The session opened on its latest message; measure a scroll down from the first one.
+    await page.keyboard.press('Home');
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-e2e-scroller]')?.scrollTop ?? -1)).toBeLessThan(40);
 
     const stats = await measure(page);
     record('longestSessionTimeline', stats, {
