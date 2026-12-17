@@ -47,6 +47,7 @@ const SCREENS: Screen[] = [
       await page.goto(sessionPath((await api.longestSession()).id));
       const feed = page.getByRole('feed');
       await expect(feed.getByRole('article').first()).toBeVisible();
+      await page.keyboard.press('Home');
       await feed.getByRole('button', { name: /(succeeded|failed)$/ }).first().click();
       const article = feed.getByRole('article').first();
       await article.hover();
