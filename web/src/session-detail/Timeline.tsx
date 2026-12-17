@@ -12,6 +12,8 @@ type Props = {
   items: TimelineItem[];
   /** Message seq from `?m=`; scrolled to once it has loaded. */
   targetSeq: number | null;
+  /** True once every page of history has loaded. */
+  complete: boolean;
   /** Rows from this index on arrived live and slide in. */
   freshFrom: number;
   live: boolean;
@@ -29,7 +31,7 @@ const TOP_AT = 8;
 
 const END_SLACK = 120;
 
-export function Timeline({ items, targetSeq, freshFrom, live, theme, onRaw, onCopyLink, onScrolled, ref }: Props) {
+export function Timeline({ items, targetSeq, complete, freshFrom, live, theme, onRaw, onCopyLink, onScrolled, ref }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const onScrolledRef = useRef(onScrolled);
   useEffect(() => {
@@ -62,6 +64,29 @@ export function Timeline({ items, targetSeq, freshFrom, live, theme, onRaw, onCo
   const [active, setActive] = useState(-1);
   const [highlight, setHighlight] = useState<string | null>(null);
   const jumped = useRef(false);
+  // A session opens on its latest messages, like a chat. Until the reader
+  // scrolls, clicks anywhere (the minimap too) or presses a key, each page of
+  // history that loads keeps the view pinned to the end. A deep link (`?m=`)
+  // opens on its message instead.
+  const followEnd = useRef(targetSeq === null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const stop = (): void => {
+      followEnd.current = false;
+    };
+    const opts = { passive: true } as const;
+    el.addEventListener('wheel', stop, opts);
+    el.addEventListener('touchmove', stop, opts);
+    window.addEventListener('pointerdown', stop, opts);
+    window.addEventListener('keydown', stop);
+    return () => {
+      el.removeEventListener('wheel', stop);
+      el.removeEventListener('touchmove', stop);
+      window.removeEventListener('pointerdown', stop);
+      window.removeEventListener('keydown', stop);
+    };
+  }, []);
 
   const virt = useVirtualizer({
     count: items.length,
@@ -75,6 +100,26 @@ export function Timeline({ items, targetSeq, freshFrom, live, theme, onRaw, onCo
     paddingStart: 20,
     paddingEnd: 96,
   });
+
+  // Pin to the end while history loads, then once more after the rows have
+  // been measured (heights start as estimates). `complete` ends the pinning:
+  // after that, live messages follow the reader only if they are at the end.
+  const last = items.length - 1;
+  useEffect(() => {
+    if (!followEnd.current || last < 0) return;
+    virt.scrollToIndex(last, { align: 'end' });
+    const settle = setTimeout(() => {
+      if (followEnd.current) virt.scrollToIndex(last, { align: 'end' });
+    }, 150);
+    const done = setTimeout(() => {
+      if (followEnd.current) virt.scrollToIndex(last, { align: 'end' });
+      if (complete) followEnd.current = false;
+    }, 600);
+    return () => {
+      clearTimeout(settle);
+      clearTimeout(done);
+    };
+  }, [last, complete, virt]);
 
   const goTo = useCallback(
     (index: number, align: 'start' | 'center' | 'auto' = 'auto') => {
@@ -130,6 +175,8 @@ export function Timeline({ items, targetSeq, freshFrom, live, theme, onRaw, onCo
       p: () => goTo(findFrom(items, active, -1, (i) => i.type === 'user'), 'start'),
       e: () => goTo(findFrom(items, active, 1, isError), 'center'),
       G: () => goTo(items.length - 1, 'start'),
+      End: () => goTo(items.length - 1, 'start'),
+      Home: () => goTo(0, 'start'),
       Enter: () => current && toggle(current.key),
       i: () => current && onRaw(current),
     },
