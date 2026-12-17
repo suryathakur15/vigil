@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — 2026-12-17
+
+- A session page opens on its latest messages instead of the first one, and stays there while older history loads.
+  Scrolling, clicking or pressing a key stops that, and a link to a message (`?m=`) still opens on that message.
+- Session page shortcuts: `Home` jumps to the first message, `End` (like `G`) to the latest.
+
 ## 1.0.0 — 2026-12-16
 
 - Install with npm: `npx vigil-dashboard` runs the dashboard and opens it in the browser; `npm install -g
