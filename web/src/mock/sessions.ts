@@ -33,9 +33,11 @@ export function recost(s: Session): number {
   return costMicros(s.model, { in: s.tokens_in, out: s.tokens_out, cache_read: s.cache_read, cache_write: s.cache_write });
 }
 
-function makeSession(rng: Rng, startedAt: number, opts: { live?: boolean; parent?: Session } = {}): Session {
+function makeSession(rng: Rng, startedAt: number, opts: { live?: boolean; parent?: Session; source?: string } = {}): Session {
   const parent = opts.parent;
-  const source = parent ? parent.source : rng.weighted(SOURCE_WEIGHTS);
+  // A forced source still draws, so every value generated after it stays the same.
+  const drawn = parent ? parent.source : rng.weighted(SOURCE_WEIGHTS);
+  const source = opts.source ?? drawn;
   const candidates = MODELS.filter((m) => m.source === source);
   const model = rng.weighted(candidates.map((m) => [m.id, m.weight] as const));
   const project = parent
@@ -225,7 +227,8 @@ function build(now: number): Session[] {
   // Three sessions that are active right now. The first is long, so "what is it doing" needs the tail.
   const liveOffsets = [38 * 60_000, 14 * 60_000, 4 * 60_000];
   liveOffsets.forEach((ago, i) => {
-    const s = makeSession(rng, now - ago, { live: true });
+    // The first is always Claude Code, whatever the date and time zone: the prompt panel needs a live one.
+    const s = makeSession(rng, now - ago, { live: true, source: i === 0 ? 'claudecode' : undefined });
     const long = i === 0 ? { message_count: 1400, user_turns: 61, tool_calls: 640 } : {};
     out.push({ ...s, ...long, last_at: now - (i + 1) * 9000, archived: false, errors: i === 0 ? 1 : 0 });
   });
