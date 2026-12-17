@@ -142,6 +142,7 @@ export default function SessionDetail() {
             ref={timelineRef}
             items={items}
             targetSeq={targetSeq}
+            complete={!moreHistory}
             freshFrom={freshFrom?.id === id ? freshFrom.at : Number.MAX_SAFE_INTEGER}
             live={live}
             theme={resolvedTheme}
