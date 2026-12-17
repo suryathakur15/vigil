@@ -222,6 +222,8 @@ test.describe('Session detail with the pointer', () => {
     await page.goto(sessionPath(session.id));
     const feed = page.getByRole('feed', { name: 'Session timeline' });
     await expect(feed.getByRole('article').first()).toBeVisible();
+    // Sessions open on their latest message; start this walk-through from the first one.
+    await page.keyboard.press('Home');
 
     await test.step('A tool call expands and collapses', async () => {
       const tool = feed.getByRole('button', { name: /(succeeded|failed)$/ }).first();
