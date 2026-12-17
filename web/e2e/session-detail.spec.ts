@@ -14,6 +14,21 @@ test.describe('Session detail', () => {
     await expect(page.getByRole('definition').first()).toHaveText(n(session.message_count));
     await expect(feed(page).getByRole('article').first()).toBeVisible();
 
+    await test.step('The session opens on its latest message', async () => {
+      // The whole history has loaded and the view sits at the end of it.
+      const fromEnd = (): Promise<number> =>
+        page.evaluate(() => {
+          const el = document.getElementById('timeline');
+          return el && el.scrollTop > 0 ? el.scrollHeight - el.scrollTop - el.clientHeight : Number.POSITIVE_INFINITY;
+        });
+      await expect.poll(fromEnd, { timeout: 20_000 }).toBeLessThan(200);
+    });
+
+    await test.step('Home jumps back to the first message', async () => {
+      await page.keyboard.press('Home');
+      await expect.poll(() => page.evaluate(() => document.getElementById('timeline')?.scrollTop ?? -1)).toBeLessThan(40);
+    });
+
     await test.step('Verify the first prompt and the first reply are rendered', async () => {
       const prompt = messages.find((m) => m.role === 'user' && m.parts.some((p) => p.kind === 'text'));
       const reply = messages.find((m) => m.role === 'assistant' && m.parts.some((p) => p.kind === 'text'));
