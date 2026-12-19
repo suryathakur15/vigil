@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 — 2026-12-19
 
 - The prompt box offers every Claude Code permission mode: Plan, Ask, Edit files, **Auto** (Claude Code's safety check
   approves or blocks each tool call) and **Full access** (`bypassPermissions`, no checks). Full access is shown in red
