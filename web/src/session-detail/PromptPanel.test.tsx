@@ -198,6 +198,17 @@ describe('Prompt panel', () => {
     expect(within(await runRow()).getByRole('note')).toHaveTextContent('One tool call was refused: Bash.');
   });
 
+  it('hides a finished run summary when asked, keeping the turn in the transcript', async () => {
+    const { user } = await open(pick(false));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'quick look{Enter}');
+    await waitFor(async () => expect(within(await runRow()).getByText('Done')).toBeInTheDocument());
+    await user.click(within(await runRow()).getByRole('button', { name: 'Hide this run summary' }));
+    const feed = await toEnd();
+    expect(screen.queryByRole('region', { name: 'Prompt run' })).not.toBeInTheDocument();
+    expect(within(feed).getAllByText('quick look').length).toBeGreaterThan(0);
+    expect(localStorage.getItem('vigil.hiddenRuns')).toContain('run-');
+  });
+
   it('is not offered for tools that cannot be resumed', async () => {
     const other = getStore()
       .all()

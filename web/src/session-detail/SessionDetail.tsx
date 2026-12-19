@@ -11,7 +11,7 @@ import { Button } from '../ui/controls';
 import { EmptyState, ErrorState, Skeleton } from '../ui/feedback';
 import s from './detail.module.css';
 import { Header } from './Header';
-import { mergeRun } from './liveTurn';
+import { hiddenRuns, mergeRun, saveHiddenRuns } from './liveTurn';
 import { PromptPanel } from './PromptPanel';
 import { buildTimeline, type TimelineItem } from './model';
 import { RawRecord } from './RawRecord';
@@ -62,6 +62,7 @@ export default function SessionDetail() {
   const { run, adopt } = usePromptRun(id, canPrompt);
   const cancel = useCancelPrompt();
   const answer = useAnswerPrompt();
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(hiddenRuns);
   const [runError, setRunError] = useState<string | null>(null);
   const runControls = useMemo<RunControls>(
     () => ({
@@ -76,14 +77,20 @@ export default function SessionDetail() {
           { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(`Could not answer: ${errorMessage(err)}`) },
         );
       },
+      onHide: (runId) =>
+        setHidden((cur) => {
+          const next = new Set(cur).add(runId);
+          saveHiddenRuns(next);
+          return next;
+        }),
     }),
     [cancel, answer, adopt],
   );
   // Subagents sit inline where they started; resumes and forks stay in the header. A run sent from Vigil is merged
   // in where it belongs, so it reads like a prompt typed in the terminal.
   const items = useMemo(
-    () => mergeRun(nestSubagents(buildTimeline(messages), children ?? [], !moreHistory), run),
-    [messages, children, moreHistory, run],
+    () => mergeRun(nestSubagents(buildTimeline(messages), children ?? [], !moreHistory), run && !(run.status !== 'running' && hidden.has(run.id)) ? run : null),
+    [messages, children, moreHistory, run, hidden],
   );
 
   // Walk the history page by page; the first page is on screen immediately.

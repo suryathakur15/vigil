@@ -17,8 +17,16 @@ export type RunControls = {
   onAnswer: (runId: string, requestId: string, decision: PromptDecision) => void;
   /** The request being answered right now, if any. */
   answering: string | null;
+  /** Hides a finished run's line; the turn itself stays in the transcript. */
+  onHide: (runId: string) => void;
 };
-export const RunControlsContext = createContext<RunControls>({ onStop: () => undefined, stopping: false, onAnswer: () => undefined, answering: null });
+export const RunControlsContext = createContext<RunControls>({
+  onStop: () => undefined,
+  stopping: false,
+  onAnswer: () => undefined,
+  answering: null,
+  onHide: () => undefined,
+});
 
 function prettyInput(input: string): string {
   try {
@@ -118,7 +126,7 @@ function FullFeed({ run }: { run: PromptRun }) {
  */
 export function RunRow({ run }: { run: PromptRun }) {
   const { open } = useInspector();
-  const { onStop, stopping } = useContext(RunControlsContext);
+  const { onStop, stopping, onHide } = useContext(RunControlsContext);
   const running = isRunning(run);
   const now = useNow(running ? 1000 : 60_000);
   const took = duration(Math.max(0, (running ? now : run.ended_at) - run.started_at));
@@ -171,6 +179,19 @@ export function RunRow({ run }: { run: PromptRun }) {
         )}
         <span className={s.spacer} />
         {steps}
+        {!running && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<X size={14} />}
+            aria-label="Hide this run summary"
+            title="Hide this summary (the turn stays in the transcript)"
+            onClick={(e) => {
+              e.stopPropagation();
+              onHide(run.id);
+            }}
+          />
+        )}
         {running && (
           <Button
             size="sm"

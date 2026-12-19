@@ -125,3 +125,24 @@ export function modeLabel(mode: string): string {
       return 'Ask';
   }
 }
+
+const HIDDEN_KEY = 'vigil.hiddenRuns';
+const HIDDEN_MAX = 200;
+
+/** Finished runs whose summary line the user hid. Kept in this browser; the turns stay in the transcript. */
+export function hiddenRuns(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveHiddenRuns(ids: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...ids].slice(-HIDDEN_MAX)));
+  } catch {
+    // Storage full or blocked: hiding still works until the page reloads.
+  }
+}
