@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { api } from './api';
 import { invalidateCosts } from './sse';
-import type { LaunchRequest, Message, Page, PriceEntry, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
+import type { LaunchRequest, Message, Page, PriceEntry, PromptDecision, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
 
 export const LIVE_WINDOW_MS = 5 * 60_000;
 export const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -207,6 +207,13 @@ export const usePromptRunDetail = (id: string | null) =>
 
 export function useSendPrompt(sessionId: string) {
   return useMutation({ mutationFn: (body: PromptRequest) => api.sendPrompt(sessionId, body), retry: false });
+}
+
+export function useAnswerPrompt() {
+  return useMutation({
+    mutationFn: (v: { runId: string; requestId: string; decision: PromptDecision }) => api.answerPromptRun(v.runId, v.requestId, v.decision),
+    retry: false,
+  });
 }
 
 export function useCancelPrompt() {

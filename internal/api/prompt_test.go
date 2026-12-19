@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"vigil/internal/prompt"
@@ -14,6 +15,7 @@ import (
 type fakePrompter struct {
 	targets []prompt.Target
 	reqs    []prompt.Request
+	answers []string
 }
 
 func (f *fakePrompter) Start(_ context.Context, t prompt.Target, req prompt.Request) (prompt.Run, error) {
@@ -38,6 +40,19 @@ func (f *fakePrompter) Get(id string) (prompt.Run, error) {
 
 func (f *fakePrompter) ForSession(id string) []prompt.Run {
 	return []prompt.Run{{ID: "r1", SessionID: id}}
+}
+
+func (f *fakePrompter) Answer(runID, requestID, decision string) error {
+	switch {
+	case runID != "r1":
+		return prompt.ErrNoRun
+	case requestID != "q1":
+		return fmt.Errorf("%w: that request is no longer waiting for an answer", prompt.ErrConflict)
+	case decision != prompt.DecisionAllow:
+		return fmt.Errorf("%w: decision must be one of allow, allow_always, deny", prompt.ErrInvalid)
+	}
+	f.answers = append(f.answers, requestID+"="+decision)
+	return nil
 }
 
 func (f *fakePrompter) Cancel(id string) error {
@@ -83,6 +98,11 @@ func TestSendPrompt(t *testing.T) {
 		{"cross origin", "POST", path + "/prompt", `{"prompt":"x"}`, func(q *http.Request) { q.Header.Set("Origin", "https://evil.example") }, 403, "forbidden"},
 		{"unknown run", "GET", "/api/v1/prompt-runs/nope", "", nil, 404, "not_found"},
 		{"cancel unknown run", "POST", "/api/v1/prompt-runs/nope/cancel", "", nil, 404, "not_found"},
+		{"approve unknown run", "POST", "/api/v1/prompt-runs/nope/approve", `{"request_id":"q1","decision":"allow"}`, nil, 404, "not_found"},
+		{"approve answered request", "POST", "/api/v1/prompt-runs/r1/approve", `{"request_id":"q9","decision":"allow"}`, nil, 409, "conflict"},
+		{"approve bad decision", "POST", "/api/v1/prompt-runs/r1/approve", `{"request_id":"q1","decision":"maybe"}`, nil, 400, "bad_request"},
+		{"approve bad body", "POST", "/api/v1/prompt-runs/r1/approve", `{"decision":"allow"}`, nil, 400, "bad_request"},
+		{"approve without write header", "POST", "/api/v1/prompt-runs/r1/approve", `{"request_id":"q1","decision":"allow"}`, func(q *http.Request) { q.Header.Del("X-Vigil-Request") }, 403, "forbidden"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,6 +122,10 @@ func TestSendPrompt(t *testing.T) {
 	}
 	if res = r.do(http.MethodPost, "/api/v1/prompt-runs/r1/cancel", "", nil); res.status != 200 {
 		t.Fatalf("cancel: %d", res.status)
+	}
+	if res = r.do(http.MethodPost, "/api/v1/prompt-runs/r1/approve", `{"request_id":"q1","decision":"allow"}`, nil); res.status != 200 ||
+		strings.Join(r.prompter.answers, ",") != "q1=allow" {
+		t.Fatalf("approve: %d %v", res.status, r.prompter.answers)
 	}
 	var runs []prompt.Run
 	if err := json.Unmarshal(r.get(path+"/prompt-runs").Data, &runs); err != nil || len(runs) != 1 {

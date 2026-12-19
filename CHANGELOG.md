@@ -11,6 +11,11 @@
   its turn: status, time, cost and turns, and which tools were refused for lack of approval. The page follows the run
   while you are at the bottom. The separate run card above the prompt box is gone.
 - Run outcomes list the refused tools (`outcome.denied_tools`), not only how many.
+- Prompts sent from Vigil get the same permissions as Claude Code in a terminal. Your allow and deny rules apply, and a
+  tool call that still needs approval is put to you on the session page: **Allow**, **Always allow** (saves Claude
+  Code's suggested rule, e.g. `Bash(npm test)`, to the project's `.claude/settings.local.json`, so the terminal stops
+  asking too) or **Deny**. Before, such calls were refused because nobody was there to approve them. New endpoint:
+  `POST /api/v1/prompt-runs/{id}/approve`.
 
 ## 1.0.1 — 2026-12-17
 

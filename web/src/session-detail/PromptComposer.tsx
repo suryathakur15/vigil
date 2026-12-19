@@ -12,7 +12,7 @@ import { EFFORTS, isSendKey, modelOptions, optionsSummary, parseBudget, promptPr
 // Ordered from least to most freedom, as in Claude Code.
 const MODES: ReadonlyArray<{ value: PermissionMode; label: string; title: string; tone?: 'warn' }> = [
   { value: 'plan', label: 'Plan', title: 'Read-only: the agent can look but not change anything' },
-  { value: 'default', label: 'Ask', title: 'Tools that need approval are refused, because nobody is there to approve them' },
+  { value: 'default', label: 'Ask', title: 'Like Claude Code in a terminal: your allow rules apply, and anything else is asked here first' },
   { value: 'acceptEdits', label: 'Edit files', title: 'The agent may edit files in the session folder without asking' },
   { value: 'auto', label: 'Auto', title: "Claude Code's safety check approves each tool call: safe actions run, risky ones are blocked" },
   {

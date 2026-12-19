@@ -2,7 +2,8 @@
 //
 // It resumes the session headless (`claude -p --resume <id> --output-format stream-json`) in the session's own
 // folder. The agent appends the new turn to the same transcript, so the normal ingest path archives the input and
-// the output like any other turn; this package only adds the live feed while the turn runs.
+// the output like any other turn; this package only adds the live feed while the turn runs. A tool call that needs
+// approval is put to the user, as in a terminal (see approval.go).
 //
 // Like the launch package it runs another program, so: the tool is fixed, the session id must look like an id, the
 // folder must exist, the prompt travels on stdin (never on a command line, never through a shell), the permission
@@ -11,7 +12,6 @@ package prompt
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -50,10 +50,11 @@ const (
 	defaultMaxRuns = 3
 )
 
-// PermissionModes are the modes a run may use, as Claude Code names them. A headless run has nobody to ask, so in
-// "default" mode tools that need approval are refused and reported. "auto" lets Claude Code's own safety check approve
-// or block each tool call; "bypassPermissions" skips every check and is the user's explicit choice in the UI.
-// "dontAsk" is left out: headless, it behaves exactly like "default".
+// PermissionModes are the modes a run may use, as Claude Code names them. The user's own allow and deny rules apply
+// in every mode, as in a terminal. In "default" (and "plan", and for anything "acceptEdits" does not cover) a tool call
+// that needs approval is put to the user on the session page. "auto" lets Claude Code's own safety check approve or
+// block each tool call; "bypassPermissions" skips every check and is the user's explicit choice in the UI. "dontAsk"
+// (refuse instead of asking) is left out: the point of the page is to ask.
 var PermissionModes = []string{"plan", "default", "acceptEdits", "auto", "bypassPermissions"}
 
 var (
@@ -117,6 +118,8 @@ type Run struct {
 	Events         []Event  `json:"events,omitempty"`
 	EventCount     int      `json:"event_count"`
 	Dropped        int      `json:"dropped_events"` // oldest events no longer in the live feed
+	// Approvals are tool calls waiting for the user's answer, oldest first. The agent waits until each is answered.
+	Approvals []Approval `json:"approvals,omitempty"`
 }
 
 // Update is published for every change: a new event, or a status change (Event nil).
@@ -147,9 +150,13 @@ type Runner struct {
 }
 
 type run struct {
-	pub    Run
-	cancel context.CancelFunc
-	user   bool // cancelled by the user
+	pub     Run
+	cancel  context.CancelFunc
+	user    bool                // cancelled by the user
+	pending map[string]*pending // approvals by request id; guarded by Runner.mu
+
+	wmu   sync.Mutex     // serialises writes to the agent's stdin
+	stdin io.WriteCloser // nil before start and once closed; guarded by wmu
 }
 
 // New returns a Runner.
@@ -260,7 +267,7 @@ func (r *Runner) Start(ctx context.Context, t Target, req Request) (Run, error) 
 		return Run{}, conflict("%d prompts are already running; wait for one to finish", active)
 	}
 	runCtx, cancel := context.WithTimeout(context.Background(), r.cfg.Timeout)
-	x := &run{cancel: cancel, pub: Run{ID: hex.EncodeToString(idb), SessionID: t.SessionID, Prompt: prompt,
+	x := &run{cancel: cancel, pending: map[string]*pending{}, pub: Run{ID: hex.EncodeToString(idb), SessionID: t.SessionID, Prompt: prompt,
 		PermissionMode: mode, Model: opts.model, Effort: opts.effort, BudgetUSD: opts.budget, Images: len(opts.images),
 		Status: StatusRunning, StartedAt: now.UnixMilli()}}
 	r.runs[x.pub.ID] = x
@@ -268,7 +275,7 @@ func (r *Runner) Start(ctx context.Context, t Target, req Request) (Run, error) 
 	r.mu.Unlock()
 
 	args := append([]string{"-p", "--resume", t.NativeID, "--input-format", "stream-json", "--output-format", "stream-json",
-		"--verbose", "--permission-mode", mode}, opts.args()...)
+		"--verbose", "--permission-mode", mode, "--permission-prompt-tool", "stdio"}, opts.args()...)
 	r.publish(Update{Run: snap})
 	go r.execute(runCtx, x, bin, cwd, stdin, args)
 	return snap, nil
@@ -287,7 +294,6 @@ func (r *Runner) execute(ctx context.Context, x *run, bin, cwd string, stdin []b
 	defer x.cancel()
 	cmd := r.command(ctx, bin, args)
 	cmd.Dir = cwd
-	cmd.Stdin = bytes.NewReader(stdin)
 	ownProcessGroup(cmd)
 	cmd.WaitDelay = 5 * time.Second
 	var stderr tail
@@ -295,6 +301,13 @@ func (r *Runner) execute(ctx context.Context, x *run, bin, cwd string, stdin []b
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		r.finish(x, StatusFailed, fmt.Sprintf("could not read the agent's output: %v", err), nil)
+		return
+	}
+	// Stdin stays open while the turn runs: answers to approvals travel on it. It is closed once the turn's result
+	// arrives, which lets the agent exit.
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		r.finish(x, StatusFailed, fmt.Sprintf("could not write to the agent: %v", err), nil)
 		return
 	}
 	if err := cmd.Start(); err != nil {
@@ -306,21 +319,37 @@ func (r *Runner) execute(ctx context.Context, x *run, bin, cwd string, stdin []b
 		return
 	}
 	r.cfg.Log.Info("prompt run started", "run", x.pub.ID, "session", x.pub.SessionID, "mode", x.pub.PermissionMode)
+	x.wmu.Lock()
+	x.stdin = in
+	x.wmu.Unlock()
+	// The prompt is written while the output is read, so a large message (images) cannot stall the run.
+	go func() {
+		if err := r.write(x, stdin); err != nil {
+			r.cfg.Log.Warn("prompt run: could not send the prompt", "run", x.pub.ID, "err", err)
+			r.closeStdin(x) // the agent then ends instead of waiting for input that never comes
+		}
+	}()
 
 	var outcome *Outcome
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 64<<10), maxLine)
 	for sc.Scan() {
+		if c, ok := parseControl(sc.Bytes()); ok {
+			r.control(x, c)
+			continue
+		}
 		events, out := Parse(sc.Bytes())
 		if out.ResultFound {
 			o := out
 			outcome = &o
+			r.closeStdin(x)
 		}
 		for _, e := range events {
 			r.addEvent(x, e)
 		}
 	}
 	scanErr := sc.Err()
+	r.closeStdin(x)
 	waitErr := cmd.Wait()
 
 	switch {
@@ -371,6 +400,7 @@ func (r *Runner) addEvent(x *run, e Event) {
 func (r *Runner) finish(x *run, status, msg string, out *Outcome) {
 	r.mu.Lock()
 	x.pub.Status, x.pub.Error, x.pub.Outcome = status, msg, out
+	x.pub.Approvals, x.pending = nil, map[string]*pending{}
 	x.pub.EndedAt = r.cfg.Now().UnixMilli()
 	r.done = append(r.done, x.pub.ID)
 	for len(r.done) > keepFinished {
@@ -393,6 +423,7 @@ func (r *Runner) publish(u Update) {
 // snapshot copies a run; callers hold r.mu.
 func (r *Runner) snapshot(x *run, events bool) Run {
 	s := x.pub
+	s.Approvals = append([]Approval(nil), x.pub.Approvals...)
 	s.Events = nil
 	if events {
 		s.Events = append([]Event(nil), x.pub.Events...)
@@ -445,6 +476,99 @@ func (r *Runner) Cancel(id string) error {
 		x.user = true
 		x.cancel()
 	}
+	return nil
+}
+
+// write sends one line to the agent. It fails once stdin is closed.
+func (r *Runner) write(x *run, line []byte) error {
+	x.wmu.Lock()
+	defer x.wmu.Unlock()
+	if x.stdin == nil {
+		return errors.New("the agent is no longer reading")
+	}
+	_, err := x.stdin.Write(line)
+	return err
+}
+
+func (r *Runner) closeStdin(x *run) {
+	x.wmu.Lock()
+	defer x.wmu.Unlock()
+	if x.stdin != nil {
+		_ = x.stdin.Close()
+		x.stdin = nil
+	}
+}
+
+// control handles a control message from the agent.
+func (r *Runner) control(x *run, c control) {
+	switch c.kind {
+	case "ask":
+		r.mu.Lock()
+		c.ask.pub.At = r.cfg.Now().UnixMilli()
+		x.pending[c.id] = c.ask
+		x.pub.Approvals = append(x.pub.Approvals, c.ask.pub)
+		r.mu.Unlock()
+		r.addEvent(x, Event{Kind: KindStatus, Tool: c.ask.pub.Tool, Text: "waiting for approval: " + c.ask.pub.Tool})
+	case "cancel":
+		if r.dropPending(x, c.id) != nil {
+			r.addEvent(x, Event{Kind: KindStatus, Text: "approval request withdrawn"})
+		}
+	default:
+		// Not something Vigil can answer; say so, so the agent does not wait for a reply.
+		if line, err := responseLine(c.id, nil, "Vigil does not support "+c.other+" requests"); err == nil {
+			_ = r.write(x, line)
+		}
+	}
+}
+
+// dropPending removes a waiting approval and returns it, or nil when there was none.
+func (r *Runner) dropPending(x *run, id string) *pending {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p := x.pending[id]
+	if p == nil {
+		return nil
+	}
+	delete(x.pending, id)
+	kept := x.pub.Approvals[:0:0]
+	for _, a := range x.pub.Approvals {
+		if a.ID != id {
+			kept = append(kept, a)
+		}
+	}
+	x.pub.Approvals = kept
+	return p
+}
+
+// Answer gives the user's decision on a waiting tool call: allow, allow_always (allow, and save Claude Code's
+// suggested rule so it is not asked again) or deny.
+func (r *Runner) Answer(runID, requestID, decision string) error {
+	r.mu.Lock()
+	x, ok := r.runs[runID]
+	var p *pending
+	if ok {
+		p = x.pending[requestID]
+	}
+	running := ok && x.pub.Status == StatusRunning
+	r.mu.Unlock()
+	if !ok {
+		return ErrNoRun
+	}
+	if !running || p == nil {
+		return conflict("that request is no longer waiting for an answer")
+	}
+	line, err := answerLine(p, decision)
+	if err != nil {
+		return err
+	}
+	if r.dropPending(x, requestID) == nil {
+		return conflict("that request was already answered")
+	}
+	if err := r.write(x, line); err != nil {
+		return conflict("the agent is no longer waiting: %v", err)
+	}
+	verb := map[string]string{DecisionAllow: "allowed", DecisionAllowAlways: "always allowed", DecisionDeny: "denied"}[decision]
+	r.addEvent(x, Event{Kind: KindStatus, Tool: p.pub.Tool, Text: verb + ": " + p.pub.Tool, IsError: decision == DecisionDeny})
 	return nil
 }
 

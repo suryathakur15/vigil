@@ -513,3 +513,79 @@
 :root[data-motion='reduce'] .thumb {
   animation: none;
 }
+
+/* A tool call waiting for the user's answer. */
+.run[data-asking] {
+  border-color: color-mix(in oklch, var(--warn) 55%, transparent);
+  background: color-mix(in oklch, var(--warn) 8%, transparent);
+}
+.run[data-asking] .pulse,
+.run[data-asking] .pulse::after {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+.approval {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-solid);
+  border: 1px solid var(--stroke);
+  animation: rise 220ms var(--ease-out);
+}
+.approvalHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+}
+.approvalHead svg {
+  color: var(--warn);
+  flex: none;
+}
+.approvalWhy {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.approvalTarget {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 160px;
+  overflow: auto;
+}
+.approvalInput {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+}
+.approvalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.linkButton {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.linkButton:hover {
+  text-decoration: underline;
+}

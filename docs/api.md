@@ -223,9 +223,11 @@ Body: `{ "prompt": string, "permission_mode"?: "plan" | "default" | "acceptEdits
 most 32 KB. `model` is empty (keep the session's), an alias (`fable`, `opus`, `sonnet`, `haiku`) or a full Claude model
 name. `effort` is empty or one of `low`, `medium`, `high`, `xhigh`, `max`. `budget_usd` is 0 (no cap) or 0.01 to 1000 and
 stops the turn once spent (`--max-budget-usd`). `images`: at most 4, base64 without a `data:` prefix, PNG, JPEG, GIF or
-WebP, at most 5 MB each; the bytes must match `media_type`. `permission_mode` defaults to `default`. A headless run cannot ask for approval, so in `default` mode tool calls that
-need it are refused and counted in `outcome.permission_denials`. `auto` lets Claude Code's safety check approve or block
-each call; `bypassPermissions` skips every check (`dontAsk` is not accepted: headless, it is the same as `default`).
+WebP, at most 5 MB each; the bytes must match `media_type`. `permission_mode` defaults to `default`. Your Claude Code allow and deny rules apply as in a terminal. A
+tool call that still needs approval (in `default` and `plan`, or anything `acceptEdits` does not cover) waits in
+`approvals` until it is answered with `POST /prompt-runs/{id}/approve`; denied calls are counted in
+`outcome.permission_denials`. `auto` lets Claude Code's safety check approve or block each call; `bypassPermissions`
+skips every check (`dontAsk`, which refuses instead of asking, is not accepted).
 
 `data: PromptRun` with `status: "running"`. Progress arrives as `prompt_run` stream events.
 
@@ -236,10 +238,19 @@ going in total).
 
 `PromptRun`: `{ id, session_id, prompt, permission_mode, model, effort, budget_usd, images (count), status: "running" | "succeeded" | "failed" | "cancelled" |
 "timed_out", started_at, ended_at, error, outcome?: { text, is_error, cost_usd, turns, permission_denials,
-denied_tools (refused tool names), duration_ms, stop_reason }, events: PromptEvent[], event_count, dropped_events }`.
+denied_tools (refused tool names), duration_ms, stop_reason }, events: PromptEvent[], event_count, dropped_events,
+approvals?: Approval[] }`.
+`Approval` (a tool call the agent is waiting on): `{ id, tool, input (compact JSON), description?, blocked_path?, rules?
+(what "always allow" saves, e.g. "Bash(npm test)"), at }`.
 `PromptEvent`: `{ seq, at, kind: "status" | "text" | "thinking" | "tool_call" | "tool_result" | "result" | "error",
 text?, tool?, is_error? }`. Event text is cut to 4 KB and thinking text is never included; the full turn is in the
 transcript. A run stops after 30 minutes. Vigil remembers the last 50 finished runs until it restarts.
+
+### `POST /prompt-runs/{id}/approve`
+Answers a tool call the run is waiting on. Body: `{ "request_id": string, "decision": "allow" | "allow_always" |
+"deny" }`. `allow_always` also saves Claude Code's suggested rule (`rules`) where Claude Code keeps it, usually the
+project's `.claude/settings.local.json`, so neither Vigil nor the terminal asks again. `data: PromptRun`. Errors:
+`not_found`; `conflict` (the request was already answered, withdrawn, or the run ended); `bad_request`.
 
 ### `GET /sessions/{id}/prompt-runs`
 The runs Vigil remembers for a session, newest first, without events. `data: PromptRun[]`

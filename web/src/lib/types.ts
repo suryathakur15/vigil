@@ -250,6 +250,11 @@ export type PromptEvent = { seq: number; at: number; kind: PromptEventKind; text
 
 export type PromptOutcome = { text: string; is_error: boolean; cost_usd: number; turns: number; permission_denials: number; denied_tools: string[]; duration_ms: number; stop_reason: string };
 
+/** A tool call the agent is waiting on: the user allows it once, allows it always (saving `rules`), or denies it. */
+export type PromptApproval = { id: string; tool: string; input: string; description: string; blocked_path: string; rules: string[]; at: number };
+
+export type PromptDecision = 'allow' | 'allow_always' | 'deny';
+
 export type PromptRunStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
 
 export type PromptRun = {
@@ -269,4 +274,6 @@ export type PromptRun = {
   events: PromptEvent[];
   event_count: number;
   dropped_events: number;
+  /** Tool calls waiting for the user's answer, oldest first. */
+  approvals: PromptApproval[];
 };

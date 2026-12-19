@@ -6,7 +6,7 @@ import { usePrefs } from '../app/prefs';
 import { useStreamEvent } from '../app/stream';
 import { exact } from '../lib/format';
 import { errorMessage } from '../lib/api';
-import { flattenMessages, hasMoreHistory, isLive, useCancelPrompt, useMessages, useSession } from '../lib/queries';
+import { flattenMessages, hasMoreHistory, isLive, useAnswerPrompt, useCancelPrompt, useMessages, useSession } from '../lib/queries';
 import { Button } from '../ui/controls';
 import { EmptyState, ErrorState, Skeleton } from '../ui/feedback';
 import s from './detail.module.css';
@@ -61,13 +61,23 @@ export default function SessionDetail() {
   const canPrompt = detail.data ? detail.data.session.source === 'claudecode' && !isSubagent(detail.data.session) : false;
   const { run, adopt } = usePromptRun(id, canPrompt);
   const cancel = useCancelPrompt();
+  const answer = useAnswerPrompt();
   const [runError, setRunError] = useState<string | null>(null);
   const runControls = useMemo<RunControls>(
     () => ({
       stopping: cancel.isPending,
-      onStop: (runId) => cancel.mutate(runId, { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(errorMessage(err)) }),
+      onStop: (runId) =>
+        cancel.mutate(runId, { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(`Could not stop the run: ${errorMessage(err)}`) }),
+      answering: answer.isPending ? (answer.variables?.requestId ?? null) : null,
+      onAnswer: (runId, requestId, decision) => {
+        setRunError(null);
+        answer.mutate(
+          { runId, requestId, decision },
+          { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(`Could not answer: ${errorMessage(err)}`) },
+        );
+      },
     }),
-    [cancel, adopt],
+    [cancel, answer, adopt],
   );
   // Subagents sit inline where they started; resumes and forks stay in the header. A run sent from Vigil is merged
   // in where it belongs, so it reads like a prompt typed in the terminal.
@@ -206,7 +216,7 @@ export default function SessionDetail() {
           {/* The composer is part of the transcript card: same surface, same column, so input and output read as one. */}
           {runError && (
             <div className={s.progress} role="alert">
-              Could not stop the run: {runError}
+              {runError}
             </div>
           )}
           {session && (

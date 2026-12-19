@@ -21,9 +21,18 @@ func fakeClaude(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "claude")
 	script := `#!/bin/sh
-cat > "$PWD/stdin.json"
+IFS= read -r prompt
+printf '%s\n' "$prompt" > "$PWD/stdin.json"
 printf '%s\n' "$@" > "$PWD/args.txt"
 case "$FAKE_MODE" in
+  ask)
+    echo '{"type":"control_request","request_id":"other-1","request":{"subtype":"mcp_message"}}'
+    IFS= read -r other; printf '%s\n' "$other" > "$PWD/other.json"
+    echo '{"type":"control_request","request_id":"req-1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"npm test"},"description":"Run the tests","permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"npm test"}],"behavior":"allow","destination":"localSettings"},{"type":"setMode","mode":"acceptEdits","destination":"session"}]}}'
+    IFS= read -r answer; printf '%s\n' "$answer" > "$PWD/answer.json"
+    echo '{"type":"result","is_error":false,"result":"ok","num_turns":1}'
+    IFS= read -r rest || echo closed > "$PWD/eof.txt"
+    exit 0 ;;
   sleep) echo '{"type":"system","subtype":"init","model":"m"}'; sleep 30 ;;
   fail) echo "fatal: no such session" >&2; exit 1 ;;
   error) echo '{"type":"result","is_error":true,"result":"bad"}'; exit 1 ;;
@@ -135,7 +144,7 @@ func TestRunSucceedsAndTracksInputAndOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{"-p", "--resume", sid, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-		"--permission-mode", "plan", "--model", "opus", "--effort", "high", "--max-budget-usd", "2.50"}, "\n") + "\n"
+		"--permission-mode", "plan", "--permission-prompt-tool", "stdio", "--model", "opus", "--effort", "high", "--max-budget-usd", "2.50"}, "\n") + "\n"
 	if string(args) != want {
 		t.Fatalf("arguments:\n%s\nwant:\n%s", args, want)
 	}
@@ -287,5 +296,121 @@ func TestForceAndConcurrencyLimits(t *testing.T) {
 	}
 	if runs := r.ForSession(busy.SessionID); len(runs) != 1 || runs[0].ID != first.ID {
 		t.Fatalf("unexpected session runs %+v", runs)
+	}
+}
+
+func TestApprovalsArePutToTheUser(t *testing.T) {
+	t.Setenv("FAKE_MODE", "ask")
+	for _, tc := range []struct {
+		decision, behavior string
+		saves              bool
+	}{{DecisionAllow, "allow", false}, {DecisionAllowAlways, "allow", true}, {DecisionDeny, "deny", false}} {
+		t.Run(tc.decision, func(t *testing.T) {
+			rec := &recorder{}
+			r := newRunner(t, rec, nil)
+			tg := target(t)
+			start, err := r.Start(context.Background(), tg, Request{Prompt: "test it"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var asked Approval
+			deadline := time.Now().Add(5 * time.Second)
+			for time.Now().Before(deadline) {
+				run, _ := r.Get(start.ID)
+				if len(run.Approvals) == 1 {
+					asked = run.Approvals[0]
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			if asked.ID != "req-1" || asked.Tool != "Bash" || asked.Input != `{"command":"npm test"}` || asked.Description != "Run the tests" {
+				t.Fatalf("approval not shown as asked: %+v", asked)
+			}
+			// Only the allow rule is offered; the suggestion to change the session's mode is not.
+			if strings.Join(asked.Rules, ",") != "Bash(npm test)" {
+				t.Fatalf("rules %v", asked.Rules)
+			}
+			if err := r.Answer(start.ID, "req-9", DecisionAllow); !errors.Is(err, ErrConflict) {
+				t.Fatalf("unknown request: %v", err)
+			}
+			if err := r.Answer(start.ID, "req-1", "maybe"); !errors.Is(err, ErrInvalid) {
+				t.Fatalf("bad decision: %v", err)
+			}
+			if err := r.Answer(start.ID, "req-1", tc.decision); err != nil {
+				t.Fatal(err)
+			}
+			if err := r.Answer(start.ID, "req-1", tc.decision); !errors.Is(err, ErrConflict) {
+				t.Fatalf("second answer: %v", err)
+			}
+			run := wait(t, r, start.ID)
+			if run.Status != StatusSucceeded || len(run.Approvals) != 0 {
+				t.Fatalf("run %s with %d approvals left", run.Status, len(run.Approvals))
+			}
+
+			var ans struct {
+				Type     string `json:"type"`
+				Response struct {
+					Subtype   string `json:"subtype"`
+					RequestID string `json:"request_id"`
+					Response  struct {
+						Behavior    string            `json:"behavior"`
+						Input       json.RawMessage   `json:"updatedInput"`
+						Permissions []json.RawMessage `json:"updatedPermissions"`
+						Message     string            `json:"message"`
+					} `json:"response"`
+				} `json:"response"`
+			}
+			raw, err := os.ReadFile(filepath.Join(tg.Cwd, "answer.json"))
+			if err != nil || json.Unmarshal(raw, &ans) != nil {
+				t.Fatalf("answer %s: %v", raw, err)
+			}
+			got := ans.Response.Response
+			if ans.Type != "control_response" || ans.Response.Subtype != "success" || ans.Response.RequestID != "req-1" || got.Behavior != tc.behavior {
+				t.Fatalf("answer %s", raw)
+			}
+			if tc.behavior == "allow" && string(got.Input) != `{"command":"npm test"}` {
+				t.Fatalf("input not passed back: %s", raw)
+			}
+			if tc.behavior == "deny" && got.Message != DeniedMessage {
+				t.Fatalf("deny message: %s", raw)
+			}
+			if saves := len(got.Permissions) == 1 && strings.Contains(string(got.Permissions[0]), `"ruleContent":"npm test"`); saves != tc.saves {
+				t.Fatalf("saved rules %v, want %v: %s", saves, tc.saves, raw)
+			}
+			// An unsupported request gets an error reply instead of leaving the agent waiting.
+			if other, _ := os.ReadFile(filepath.Join(tg.Cwd, "other.json")); !strings.Contains(string(other), `"subtype":"error"`) ||
+				!strings.Contains(string(other), `"request_id":"other-1"`) {
+				t.Fatalf("other reply %s", other)
+			}
+			// Stdin is closed after the result so the agent can exit.
+			if _, err := os.Stat(filepath.Join(tg.Cwd, "eof.txt")); err != nil {
+				t.Fatal("stdin was not closed after the result")
+			}
+			args, _ := os.ReadFile(filepath.Join(tg.Cwd, "args.txt"))
+			if !strings.Contains(string(args), "--permission-prompt-tool\nstdio\n") {
+				t.Fatalf("approvals not routed to Vigil:\n%s", args)
+			}
+		})
+	}
+	r := newRunner(t, nil, nil)
+	if err := r.Answer("nope", "req-1", DecisionAllow); !errors.Is(err, ErrNoRun) {
+		t.Fatalf("unknown run: %v", err)
+	}
+}
+
+func TestParseControl(t *testing.T) {
+	if _, ok := parseControl([]byte(`{"type":"assistant","message":{}}`)); ok {
+		t.Fatal("ordinary line read as control")
+	}
+	c, ok := parseControl([]byte(`{"type":"control_cancel_request","request_id":"r7"}`))
+	if !ok || c.kind != "cancel" || c.id != "r7" {
+		t.Fatalf("cancel: %+v", c)
+	}
+	c, ok = parseControl([]byte(`{"type":"control_request","request_id":"r8","request":{"subtype":"can_use_tool","tool_name":"Write"}}`))
+	if !ok || c.kind != "ask" || string(c.ask.input) != "{}" || len(c.ask.pub.Rules) != 0 {
+		t.Fatalf("ask without input: %+v", c)
+	}
+	if _, err := answerLine(c.ask, DecisionAllowAlways); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("always allow without a rule: %v", err)
 	}
 }

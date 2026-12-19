@@ -379,5 +379,19 @@ export function promptRun(v: unknown): T.PromptRun {
     events: list(r.events, promptEvent, 'prompt events'),
     event_count: num(r.event_count),
     dropped_events: num(r.dropped_events),
+    approvals: list(r.approvals, approval, 'approvals'),
+  };
+}
+
+function approval(v: unknown): T.PromptApproval {
+  const a = rec(v, 'approval');
+  return {
+    id: str(a.id),
+    tool: str(a.tool),
+    input: str(a.input),
+    description: str(a.description),
+    blocked_path: str(a.blocked_path),
+    rules: Array.isArray(a.rules) ? strings(a.rules) : [],
+    at: num(a.at),
   };
 }

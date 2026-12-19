@@ -6,6 +6,7 @@ const ev = (seq: number, kind: PromptEvent['kind'] = 'text', text = `e${seq}`): 
 
 const run = (id: string, started_at: number, over: Partial<PromptRun> = {}): PromptRun => ({
   id,
+  approvals: [],
   session_id: 's',
   prompt: 'p',
   permission_mode: 'default',

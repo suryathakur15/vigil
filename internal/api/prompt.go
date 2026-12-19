@@ -17,6 +17,8 @@ type Prompter interface {
 	Get(id string) (prompt.Run, error)
 	ForSession(sessionID string) []prompt.Run
 	Cancel(id string) error
+	// Answer gives the user's decision on a tool call the run is waiting on.
+	Answer(runID, requestID, decision string) error
 }
 
 // PromptEvent is the stream event name for prompt run updates.
@@ -88,6 +90,31 @@ func (s *Server) cancelPromptRun(r *http.Request) (any, *meta, error) {
 		return nil, nil, errNotFound("no such prompt run")
 	}
 	if err := s.Prompter.Cancel(r.PathValue("id")); err != nil {
+		return nil, nil, promptError(err)
+	}
+	run, err := s.Prompter.Get(r.PathValue("id"))
+	if err != nil {
+		return nil, nil, promptError(err)
+	}
+	return run, nil, nil
+}
+
+// answerPromptRun answers a tool call the agent asked approval for: {"request_id", "decision": "allow" |
+// "allow_always" | "deny"}. Like every write it needs the token and the write header.
+func (s *Server) answerPromptRun(r *http.Request) (any, *meta, error) {
+	if s.Prompter == nil {
+		return nil, nil, errNotFound("no such prompt run")
+	}
+	var body struct {
+		RequestID string `json:"request_id"`
+		Decision  string `json:"decision"`
+	}
+	dec := json.NewDecoder(io.LimitReader(r.Body, 4<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil || body.RequestID == "" {
+		return nil, nil, errBadRequest(`body must be {"request_id", "decision": "allow" | "allow_always" | "deny"}`)
+	}
+	if err := s.Prompter.Answer(r.PathValue("id"), body.RequestID, body.Decision); err != nil {
 		return nil, nil, promptError(err)
 	}
 	run, err := s.Prompter.Get(r.PathValue("id"))

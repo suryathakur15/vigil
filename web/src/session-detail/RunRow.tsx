@@ -1,17 +1,92 @@
-import { CircleStop, ImageIcon, ListTree, TriangleAlert } from 'lucide-react';
-import { createContext, useContext } from 'react';
+import { Check, CheckCheck, CircleStop, ImageIcon, ListTree, ShieldQuestion, TriangleAlert, X } from 'lucide-react';
+import { createContext, useContext, useState } from 'react';
 import { useInspector } from '../app/inspector';
 import { duration, modelLabel } from '../lib/format';
-import type { PromptEvent, PromptRun } from '../lib/types';
+import { summarizeToolCall } from '../lib/toolSummary';
+import type { PromptApproval, PromptDecision, PromptEvent, PromptRun } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { Badge, Button } from '../ui/controls';
 import { activity, deniedSummary, modeLabel } from './liveTurn';
 import s from './prompt.module.css';
 import { eventLabel, isRunning, statusLabel, statusTone } from './promptRun';
 
-/** Stop for the run on screen. Provided by the session page, so the timeline row needs no extra props. */
-export type RunControls = { onStop: (runId: string) => void; stopping: boolean };
-export const RunControlsContext = createContext<RunControls>({ onStop: () => undefined, stopping: false });
+/** Stop and approvals for the run on screen. Provided by the session page, so the timeline row needs no extra props. */
+export type RunControls = {
+  onStop: (runId: string) => void;
+  stopping: boolean;
+  onAnswer: (runId: string, requestId: string, decision: PromptDecision) => void;
+  /** The request being answered right now, if any. */
+  answering: string | null;
+};
+export const RunControlsContext = createContext<RunControls>({ onStop: () => undefined, stopping: false, onAnswer: () => undefined, answering: null });
+
+function prettyInput(input: string): string {
+  try {
+    return JSON.stringify(JSON.parse(input), null, 2);
+  } catch {
+    return input;
+  }
+}
+
+/**
+ * A tool call the agent is waiting on, put to the user as Claude Code does in a terminal. "Always allow" saves Claude
+ * Code's suggested rule in the project's settings, so neither Vigil nor the terminal asks again.
+ */
+function ApprovalCard({ run, a, more }: { run: PromptRun; a: PromptApproval; more: number }) {
+  const { onAnswer, answering } = useContext(RunControlsContext);
+  const [full, setFull] = useState(false);
+  const sum = summarizeToolCall(a.tool, a.input);
+  const target = sum.input && sum.summary ? sum.summary : '';
+  const busy = answering === a.id;
+  const answer = (decision: PromptDecision) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onAnswer(run.id, a.id, decision);
+  };
+  return (
+    <div className={s.approval} role="group" aria-label={`Approval needed: ${a.tool}`}>
+      <div className={s.approvalHead}>
+        <ShieldQuestion size={16} aria-hidden />
+        <span>
+          Allow <b className="mono">{a.tool}</b>?
+        </span>
+        {more > 0 && <span className={s.meta}>{more} more waiting</span>}
+      </div>
+      {a.description && <p className={s.approvalWhy}>{a.description}</p>}
+      {target && <code className={s.approvalTarget}>{target}</code>}
+      {a.blocked_path && a.blocked_path !== target && <p className={s.meta}>Path: <span className="mono">{a.blocked_path}</span></p>}
+      {full ? (
+        <pre className={s.approvalInput}>{prettyInput(a.input)}</pre>
+      ) : (
+        a.input &&
+        a.input !== '{}' && (
+          <button
+            type="button"
+            className={s.linkButton}
+            onClick={(e) => {
+              e.stopPropagation();
+              setFull(true);
+            }}
+          >
+            Show full input
+          </button>
+        )
+      )}
+      <div className={s.approvalActions}>
+        <Button size="sm" variant="primary" icon={<Check size={14} />} loading={busy} disabled={answering !== null} onClick={answer('allow')}>
+          Allow
+        </Button>
+        {a.rules.length > 0 && (
+          <Button size="sm" icon={<CheckCheck size={14} />} disabled={answering !== null} onClick={answer('allow_always')} title="Saved in this project's .claude/settings.local.json; Claude Code will not ask again">
+            Always allow <span className="mono">{a.rules.join(', ')}</span>
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" icon={<X size={14} />} disabled={answering !== null} onClick={answer('deny')}>
+          Deny
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function EventRow({ e }: { e: PromptEvent }) {
   return (
@@ -49,6 +124,7 @@ export function RunRow({ run }: { run: PromptRun }) {
   const took = duration(Math.max(0, (running ? now : run.ended_at) - run.started_at));
   const o = run.outcome;
   const denied = o?.permission_denials ?? 0;
+  const asking = running ? run.approvals[0] : undefined;
   const steps =
     run.event_count > 0 ? (
       <Button
@@ -65,12 +141,12 @@ export function RunRow({ run }: { run: PromptRun }) {
     ) : null;
 
   return (
-    <section className={s.run} data-status={run.status} aria-label="Prompt run" aria-live="polite">
+    <section className={s.run} data-status={run.status} data-asking={asking ? true : undefined} aria-label="Prompt run" aria-live="polite">
       <div className={s.runHead}>
         {running ? (
           <>
             <span className={s.pulse} aria-hidden />
-            <span className={s.activity}>{activity(run.events)}</span>
+            <span className={s.activity}>{asking ? 'Waiting for your approval' : activity(run.events)}</span>
           </>
         ) : (
           <Badge tone={statusTone(run.status)}>{statusLabel(run.status)}</Badge>
@@ -110,13 +186,13 @@ export function RunRow({ run }: { run: PromptRun }) {
           </Button>
         )}
       </div>
+      {asking && <ApprovalCard run={run} a={asking} more={run.approvals.length - 1} />}
       {denied > 0 && (
         <p className={s.warn} role="note">
           <TriangleAlert size={14} aria-hidden />
           <span>
-            {denied === 1 ? 'One tool call needed' : `${denied} tool calls needed`} approval and {denied === 1 ? 'was' : 'were'} refused
-            {o && o.denied_tools.length > 0 ? `: ${deniedSummary(o.denied_tools)}` : ''}. Send it again with <b>Auto</b> or{' '}
-            <b>Edit files</b>, or continue in a terminal.
+            {denied === 1 ? 'One tool call was' : `${denied} tool calls were`} refused
+            {o && o.denied_tools.length > 0 ? `: ${deniedSummary(o.denied_tools)}` : ''}.
           </span>
         </p>
       )}

@@ -250,6 +250,10 @@ export const api = {
 
   promptRun: (id: string, s?: AbortSignal) => get(`/prompt-runs/${encodeURIComponent(id)}`, d.promptRun, s),
 
+  answerPromptRun: async (id: string, requestId: string, decision: T.PromptDecision): Promise<T.PromptRun> => {
+    const e = await request('POST', `/prompt-runs/${encodeURIComponent(id)}/approve`, { request_id: requestId, decision });
+    return decodeWith(d.promptRun, e.data);
+  },
   cancelPromptRun: async (id: string): Promise<T.PromptRun> => {
     const e = await request('POST', `/prompt-runs/${encodeURIComponent(id)}/cancel`);
     return decodeWith(d.promptRun, e.data);

@@ -135,7 +135,7 @@ describe('Prompt panel', () => {
 
     expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('keep going');
     await user.click(screen.getByRole('button', { name: 'Send anyway' }));
-    expect(await runRow()).toBeInTheDocument();
+    await runRow(); // fails unless the run line is shown
     expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('');
     const bodies = prompts(calls).map((c) => JSON.parse(String((c as [string, RequestInit])[1].body)) as { force: boolean });
     expect(bodies.map((b) => b.force)).toEqual([false, true]);
@@ -158,6 +158,44 @@ describe('Prompt panel', () => {
     await user.click(within(row).getByRole('button', { name: 'Stop' }));
     await waitFor(async () => expect(within(await runRow()).getByText('Cancelled')).toBeInTheDocument());
     expect(calls.mock.calls.some((c) => String(c[0]).endsWith('/cancel'))).toBe(true);
+  });
+
+  it('asks before a tool call that needs approval, like Claude Code in a terminal', async () => {
+    const { user, calls } = await open(pick(false));
+    await user.click(screen.getByRole('radio', { name: 'Ask' }));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'check and test{Enter}');
+
+    let card: HTMLElement | null = null;
+    await waitFor(async () => {
+      await toEnd();
+      card = screen.getByRole('group', { name: 'Approval needed: Bash' });
+    });
+    if (!card) throw new Error('no approval card');
+    expect(within(await runRow()).getByText('Waiting for your approval')).toBeInTheDocument();
+    expect(within(card).getByText('pnpm test')).toBeInTheDocument();
+    expect(within(card).getByText('Run the test suite')).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: /Always allow Bash\(pnpm test\)/ }));
+    await waitFor(async () => expect(within(await runRow()).getByText('Done')).toBeInTheDocument());
+    expect(screen.queryByRole('group', { name: /Approval needed/ })).not.toBeInTheDocument();
+    const answers = calls.mock.calls.filter((c) => String(c[0]).endsWith('/approve'));
+    expect(answers).toHaveLength(1);
+    expect(JSON.parse(String((answers[0] as [string, RequestInit])[1].body))).toMatchObject({ decision: 'allow_always' });
+  });
+
+  it('reports a denied tool call in the run summary', async () => {
+    const { user } = await open(pick(false));
+    await user.click(screen.getByRole('radio', { name: 'Ask' }));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'test it{Enter}');
+    let card: HTMLElement | null = null;
+    await waitFor(async () => {
+      await toEnd();
+      card = screen.getByRole('group', { name: 'Approval needed: Bash' });
+    });
+    if (!card) throw new Error('no approval card');
+    await user.click(within(card).getByRole('button', { name: 'Deny' }));
+    await waitFor(async () => expect(within(await runRow()).getByText('Done')).toBeInTheDocument());
+    expect(within(await runRow()).getByRole('note')).toHaveTextContent('One tool call was refused: Bash.');
   });
 
   it('is not offered for tools that cannot be resumed', async () => {

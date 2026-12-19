@@ -29,6 +29,9 @@ type MockRun = {
   events: MockEvent[];
   event_count: number;
   dropped_events: number;
+  approvals: Array<{ id: string; tool: string; input: string; description: string; blocked_path: string; rules: string[]; at: number }>;
+  /** Tools the user denied, for the outcome. */
+  denied: string[];
 };
 
 const STEP_MS = import.meta.env.MODE === 'test' ? 5 : 700;
@@ -42,6 +45,7 @@ export function resetPrompts(): void {
   timers.forEach((t) => clearTimeout(t));
   timers = [];
   runs = [];
+  queues.clear();
   counter = 0;
 }
 
@@ -67,43 +71,96 @@ function write(sessionId: string, msgs: Array<{ role: Message['role']; parts: Ne
   broadcast('sessions', { ids: [s.id], new_messages: msgs.length });
 }
 
+type Step = Omit<MockEvent, 'seq' | 'at'> & { call?: string; ask?: boolean };
+
+/** Steps still to play per run; a run waiting on an approval resumes from here once it is answered. */
+const queues = new Map<string, { steps: Step[]; pace: number; failing: boolean }>();
+
 function play(r: MockRun, failing: boolean, slow: boolean): void {
   const pace = slow ? STEP_MS * 40 : STEP_MS;
   // The prompt reaches the transcript a moment after it is sent, as with the real file watcher.
   timers.push(setTimeout(() => write(r.session_id, [{ role: 'user', parts: [textPart('text', r.prompt)] }]), pace / 2));
-  const script: Array<Omit<MockEvent, 'seq' | 'at'>> = [
+  const steps: Step[] = [
     { kind: 'status', text: 'session resumed · claude-sonnet-5', tool: '', is_error: false },
     { kind: 'thinking', text: '', tool: '', is_error: false },
-    { kind: 'tool_call', text: '{"file_path":"src/app.ts"}', tool: 'Read', is_error: false },
-    { kind: 'tool_result', text: 'export function app() {}', tool: '', is_error: false },
+    { kind: 'tool_call', text: '{"file_path":"src/app.ts"}', tool: 'Read', is_error: false, call: 'read' },
+    { kind: 'tool_result', text: 'export function app() {}', tool: 'Read', is_error: false, call: 'read' },
+  ];
+  // In "Ask" mode the agent wants to run the tests, which needs the user's approval, as in Claude Code.
+  if (r.permission_mode === 'default') steps.push({ kind: 'tool_call', text: '{"command":"pnpm test","description":"Run the test suite"}', tool: 'Bash', is_error: false, call: 'test', ask: true });
+  steps.push(
     failing
       ? { kind: 'error', text: 'API error: overloaded', tool: '', is_error: true }
       : { kind: 'result', text: 'Looked at src/app.ts: nothing to change.', tool: '', is_error: false },
-  ];
-  script.forEach((step, i) => {
-    timers.push(
-      setTimeout(() => {
-        if (r.status !== 'running') return;
-        r.event_count += 1;
-        const e: MockEvent = { ...step, seq: r.event_count, at: Date.now() };
-        r.events = [...r.events, e];
-        if (step.kind === 'tool_call') {
-          write(r.session_id, [{ role: 'assistant', parts: [textPart('tool_call', '', { tool_name: 'Read', tool_call_id: `${r.id}-read`, tool_input: step.text })] }]);
-        } else if (step.kind === 'tool_result') {
-          write(r.session_id, [{ role: 'tool', parts: [textPart('tool_result', step.text, { tool_name: 'Read', tool_call_id: `${r.id}-read` })] }]);
-        } else if (step.kind === 'result') {
-          write(r.session_id, [{ role: 'assistant', parts: [textPart('text', step.text)] }]);
-        }
-        if (i === script.length - 1) {
-          r.status = failing ? 'failed' : 'succeeded';
-          r.ended_at = Date.now();
-          r.error = failing ? 'Claude Code reported an error' : '';
-          r.outcome = { text: step.text, is_error: failing, cost_usd: 0.04, turns: 2, permission_denials: 0, denied_tools: [], duration_ms: 3200, stop_reason: 'end_turn' };
-        }
-        publish(r, e);
-      }, pace * (i + 1)),
-    );
-  });
+  );
+  queues.set(r.id, { steps, pace, failing });
+  schedule(r);
+}
+
+function schedule(r: MockRun): void {
+  const q = queues.get(r.id);
+  timers.push(setTimeout(() => step(r), q?.pace ?? STEP_MS));
+}
+
+function emit(r: MockRun, ev: Omit<MockEvent, 'seq' | 'at'>): MockEvent {
+  r.event_count += 1;
+  const e: MockEvent = { ...ev, seq: r.event_count, at: Date.now() };
+  r.events = [...r.events, e];
+  return e;
+}
+
+function step(r: MockRun): void {
+  const q = queues.get(r.id);
+  if (!q || r.status !== 'running') return;
+  const next = q.steps.shift();
+  if (!next) return;
+  if (next.ask && r.approvals.length === 0 && !next.text.includes('"answered"')) {
+    // Ask first: the run waits here until POST /prompt-runs/{id}/approve.
+    q.steps.unshift({ ...next, text: next.text.replace('{', '{"answered":true,') });
+    r.approvals = [{ id: `${r.id}-ask-${r.event_count + 1}`, tool: next.tool, input: '{"command":"pnpm test","description":"Run the test suite"}', description: 'Run the test suite', blocked_path: '', rules: ['Bash(pnpm test)'], at: Date.now() }];
+    publish(r, emit(r, { kind: 'status', text: `waiting for approval: ${next.tool}`, tool: next.tool, is_error: false }));
+    return;
+  }
+  const { call, ask: _ask, ...ev } = next;
+  void _ask;
+  const e = emit(r, { ...ev, text: ev.text.replace('"answered":true,', '') });
+  const id = `${r.id}-${call ?? ''}`;
+  if (e.kind === 'tool_call') {
+    write(r.session_id, [{ role: 'assistant', parts: [textPart('tool_call', '', { tool_name: e.tool, tool_call_id: id, tool_input: e.text })] }]);
+  } else if (e.kind === 'tool_result') {
+    write(r.session_id, [{ role: 'tool', parts: [textPart('tool_result', e.text, { tool_name: e.tool, tool_call_id: id })] }]);
+  } else if (e.kind === 'result') {
+    write(r.session_id, [{ role: 'assistant', parts: [textPart('text', e.text)] }]);
+  }
+  if (e.kind === 'result' || e.kind === 'error') {
+    r.status = q.failing ? 'failed' : 'succeeded';
+    r.ended_at = Date.now();
+    r.error = q.failing ? 'Claude Code reported an error' : '';
+    r.outcome = { text: e.text, is_error: q.failing, cost_usd: 0.04, turns: 2, permission_denials: r.denied.length, denied_tools: r.denied, duration_ms: 3200, stop_reason: 'end_turn' };
+    queues.delete(r.id);
+  }
+  publish(r, e);
+  if (r.status === 'running') schedule(r);
+}
+
+/** The user's answer to a waiting tool call. */
+function answer(r: MockRun, body: unknown): Reply {
+  const b = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+  const decision = b.decision;
+  if (decision !== 'allow' && decision !== 'allow_always' && decision !== 'deny') return fail(400, 'bad_request', 'decision must be one of allow, allow_always, deny');
+  const a = r.approvals.find((x) => x.id === b.request_id);
+  if (!a || r.status !== 'running') return fail(409, 'conflict', 'that request is no longer waiting for an answer');
+  r.approvals = r.approvals.filter((x) => x !== a);
+  const q = queues.get(r.id);
+  publish(r, emit(r, { kind: 'status', text: `${decision === 'deny' ? 'denied' : decision === 'allow' ? 'allowed' : 'always allowed'}: ${a.tool}`, tool: a.tool, is_error: decision === 'deny' }));
+  if (q && decision === 'deny') {
+    q.steps.shift(); // the tool call does not happen
+    r.denied = [...r.denied, a.tool];
+  } else if (q) {
+    q.steps.splice(1, 0, { kind: 'tool_result', text: 'Test Files  38 passed (38)', tool: 'Bash', is_error: false, call: 'test' });
+  }
+  schedule(r);
+  return ok(r);
 }
 
 export function sendPrompt(s: Session, body: unknown, live: boolean): Reply {
@@ -120,7 +177,7 @@ export function sendPrompt(s: Session, body: unknown, live: boolean): Reply {
     id: `run-${counter}`, session_id: s.id, prompt, permission_mode: mode,
     model: typeof b.model === 'string' ? b.model : '', effort: typeof b.effort === 'string' ? b.effort : '',
     budget_usd: typeof b.budget_usd === 'number' ? b.budget_usd : 0, images: Array.isArray(b.images) ? b.images.length : 0, status: 'running', started_at: Date.now(), ended_at: 0,
-    error: '', outcome: null, events: [], event_count: 0, dropped_events: 0,
+    error: '', outcome: null, events: [], event_count: 0, dropped_events: 0, approvals: [], denied: [],
   };
   runs = [...runs, r];
   publish(r, null);
@@ -132,7 +189,7 @@ export function sessionRuns(sessionId: string): Reply {
   return ok(runs.filter((r) => r.session_id === sessionId).map(summary).reverse());
 }
 
-export function runRoutes(method: string, rest: string[]): Reply {
+export function runRoutes(method: string, rest: string[], body?: unknown): Reply {
   const r = runs.find((x) => x.id === decodeURIComponent(rest[0] ?? ''));
   if (!r) return fail(404, 'not_found', 'no such prompt run');
   if (rest[1] === 'cancel' && method === 'POST') {
@@ -140,10 +197,13 @@ export function runRoutes(method: string, rest: string[]): Reply {
       r.status = 'cancelled';
       r.ended_at = Date.now();
       r.error = 'cancelled';
+      r.approvals = [];
+      queues.delete(r.id);
       publish(r, null);
     }
     return ok(r);
   }
+  if (rest[1] === 'approve' && method === 'POST') return answer(r, body);
   if (rest.length === 1 && method === 'GET') return ok(r);
   return fail(404, 'not_found', `no mock for ${method} /prompt-runs/${rest.join('/')}`);
 }

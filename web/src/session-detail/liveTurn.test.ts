@@ -8,7 +8,7 @@ const T0 = 1_800_000_000_000;
 function run(patch: Partial<PromptRun> = {}): PromptRun {
   return {
     id: 'r1', session_id: 's', prompt: 'check the login flow', permission_mode: 'auto', model: '', effort: '', budget_usd: 0, images: 0,
-    status: 'running', started_at: T0, ended_at: 0, error: '', outcome: null, events: [], event_count: 0, dropped_events: 0, ...patch,
+    status: 'running', started_at: T0, ended_at: 0, error: '', outcome: null, events: [], event_count: 0, dropped_events: 0, approvals: [], ...patch,
   };
 }
 

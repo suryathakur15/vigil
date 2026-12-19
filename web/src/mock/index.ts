@@ -255,7 +255,7 @@ function route(method: string, path: string, q: URLSearchParams, body: unknown):
       // Models are "seen in history": a brand-new archive has seen none.
       return ok(all.length === 0 ? [] : mockModels().map((m) => ({ ...m, priced: priceFor(m.id) !== null })));
     case 'prompt-runs':
-      return runRoutes(method, seg.slice(1));
+      return runRoutes(method, seg.slice(1), body);
     case 'launch':
       return seg[1] === 'tools' ? ok(LAUNCH_TOOLS) : launch(method, body);
     case 'settings':
