@@ -158,6 +158,29 @@ func TestRunSucceedsAndTracksInputAndOutput(t *testing.T) {
 	}
 }
 
+func TestEveryPermissionModeReachesTheAgent(t *testing.T) {
+	for _, mode := range PermissionModes {
+		t.Run(mode, func(t *testing.T) {
+			r := newRunner(t, &recorder{}, nil)
+			tg := target(t)
+			start, err := r.Start(context.Background(), tg, Request{Prompt: "x", PermissionMode: mode})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if run := wait(t, r, start.ID); run.Status != StatusSucceeded || run.PermissionMode != mode {
+				t.Fatalf("unexpected run %+v", run)
+			}
+			args, err := os.ReadFile(filepath.Join(tg.Cwd, "args.txt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(args), "--permission-mode\n"+mode+"\n") {
+				t.Fatalf("mode %s missing from the arguments:\n%s", mode, args)
+			}
+		})
+	}
+}
+
 func TestRunFailures(t *testing.T) {
 	for _, tc := range []struct{ mode, want string }{{"fail", "no such session"}, {"error", "reported an error"}} {
 		t.Run(tc.mode, func(t *testing.T) {
@@ -219,7 +242,8 @@ func TestStartRejects(t *testing.T) {
 		{"empty prompt", good, Request{Prompt: "  "}, ErrInvalid},
 		{"huge prompt", good, Request{Prompt: strings.Repeat("a", MaxPrompt+1)}, ErrInvalid},
 		{"nul", good, Request{Prompt: "a\x00b"}, ErrInvalid},
-		{"bypass mode", good, Request{Prompt: "x", PermissionMode: "bypassPermissions"}, ErrInvalid},
+		{"unknown mode", good, Request{Prompt: "x", PermissionMode: "yolo"}, ErrInvalid},
+		{"dontAsk mode", good, Request{Prompt: "x", PermissionMode: "dontAsk"}, ErrInvalid},
 		{"recently active", Target{SessionID: "s", Source: "claudecode", NativeID: sid, Cwd: good.Cwd, LastAt: now.Add(-30 * time.Second).UnixMilli()},
 			Request{Prompt: "x"}, ErrActive},
 	}

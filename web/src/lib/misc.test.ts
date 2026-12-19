@@ -33,6 +33,10 @@ describe('prefs', () => {
     expect(p.sessionFilters).toMatchObject({ groupBy: 'day', rangeDays: 0, source: 'codex' });
     expect(sanitizePrefs('garbage')).toEqual(DEFAULT_PREFS);
   });
+  it('keeps Auto but never restores Full access after a reload', () => {
+    expect(sanitizePrefs({ promptMode: 'auto' }).promptMode).toBe('auto');
+    expect(sanitizePrefs({ promptMode: 'bypassPermissions' }).promptMode).toBe(DEFAULT_PREFS.promptMode);
+  });
   it('falls back to defaults when storage throws or holds bad JSON', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     window.localStorage.setItem('vigil.prefs.v1', '{not json');

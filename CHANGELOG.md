@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The prompt box offers every Claude Code permission mode: Plan, Ask, Edit files, **Auto** (Claude Code's safety check
+  approves or blocks each tool call) and **Full access** (`bypassPermissions`, no checks). Full access is shown in red
+  with a warning and is never restored after a reload.
+
 ## 1.0.1 — 2026-12-17
 
 - A session page opens on its latest messages instead of the first one, and stays there while older history loads.

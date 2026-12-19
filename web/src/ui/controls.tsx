@@ -101,7 +101,8 @@ export function Kbd({ children }: { children: ReactNode }) {
 type SegmentedProps<V extends string> = {
   value: V;
   onChange: (v: V) => void;
-  options: ReadonlyArray<{ value: V; label: ReactNode; title?: string }>;
+  /** tone 'warn' marks a risky choice: it is shown in the error colour while selected. */
+  options: ReadonlyArray<{ value: V; label: ReactNode; title?: string; tone?: 'warn' }>;
   label: string;
   size?: 'sm' | 'md';
 };
@@ -116,7 +117,7 @@ export function Segmented<V extends string>({ value, onChange, options, label, s
           role="radio"
           aria-checked={o.value === value}
           title={o.title}
-          className={cx(s.segment, o.value === value && s.segmentOn)}
+          className={cx(s.segment, o.value === value && s.segmentOn, o.value === value && o.tone === 'warn' && s.segmentWarn)}
           onClick={() => onChange(o.value)}
         >
           {o.label}

@@ -9,10 +9,18 @@ import { IMAGE_TYPES, imageFiles, MAX_IMAGES, readAttachment, vetFiles, type Att
 import s from './prompt.module.css';
 import { EFFORTS, isSendKey, modelOptions, optionsSummary, parseBudget, promptProblem } from './promptRun';
 
-const MODES: ReadonlyArray<{ value: PermissionMode; label: string; title: string }> = [
+// Ordered from least to most freedom, as in Claude Code.
+const MODES: ReadonlyArray<{ value: PermissionMode; label: string; title: string; tone?: 'warn' }> = [
   { value: 'plan', label: 'Plan', title: 'Read-only: the agent can look but not change anything' },
   { value: 'default', label: 'Ask', title: 'Tools that need approval are refused, because nobody is there to approve them' },
   { value: 'acceptEdits', label: 'Edit files', title: 'The agent may edit files in the session folder without asking' },
+  { value: 'auto', label: 'Auto', title: "Claude Code's safety check approves each tool call: safe actions run, risky ones are blocked" },
+  {
+    value: 'bypassPermissions',
+    label: 'Full access',
+    title: 'No checks at all: the agent can run any command and change any file. Not remembered after a reload.',
+    tone: 'warn',
+  },
 ];
 
 const EFFORT_OPTIONS = EFFORTS.map((e) => ({ value: e, label: `${e.charAt(0).toUpperCase()}${e.slice(1)}` }));
@@ -218,6 +226,12 @@ export function PromptComposer({ disabled, sending, onSend, clearSignal }: Props
           <ArrowUp size={16} aria-hidden />
         </button>
       </div>
+      {prefs.promptMode === 'bypassPermissions' && (
+        <p className={s.danger} role="note">
+          <TriangleAlert size={14} aria-hidden /> Full access: the agent can run any command and change or delete any file
+          without asking. Use it only in a folder you trust it with.
+        </p>
+      )}
       {problems.map((p) => (
         <p key={p} className={s.warn} role="alert">
           <TriangleAlert size={14} aria-hidden /> {p}

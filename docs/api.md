@@ -218,13 +218,14 @@ folder. The id and folder come from Vigil's index, never from the request; the p
 stdin as one stream-json user message (`--input-format stream-json`) and never through a shell. The agent appends the turn to the same transcript, so the input and output are also archived like any
 other turn and appear in `GET /sessions/{id}/messages`.
 
-Body: `{ "prompt": string, "permission_mode"?: "plan" | "default" | "acceptEdits", "model"?: string, "effort"?: string,
+Body: `{ "prompt": string, "permission_mode"?: "plan" | "default" | "acceptEdits" | "auto" | "bypassPermissions", "model"?: string, "effort"?: string,
 "budget_usd"?: number, "images"?: Array<{ "media_type": string, "data": string }>, "force"?: boolean }`. `prompt` is at
 most 32 KB. `model` is empty (keep the session's), an alias (`fable`, `opus`, `sonnet`, `haiku`) or a full Claude model
 name. `effort` is empty or one of `low`, `medium`, `high`, `xhigh`, `max`. `budget_usd` is 0 (no cap) or 0.01 to 1000 and
 stops the turn once spent (`--max-budget-usd`). `images`: at most 4, base64 without a `data:` prefix, PNG, JPEG, GIF or
-WebP, at most 5 MB each; the bytes must match `media_type`. `permission_mode` defaults to `default`; modes that skip approval are not accepted. A headless run cannot
-ask for approval, so tool calls that need it are refused and counted in `outcome.permission_denials`.
+WebP, at most 5 MB each; the bytes must match `media_type`. `permission_mode` defaults to `default`. A headless run cannot ask for approval, so in `default` mode tool calls that
+need it are refused and counted in `outcome.permission_denials`. `auto` lets Claude Code's safety check approve or block
+each call; `bypassPermissions` skips every check (`dontAsk` is not accepted: headless, it is the same as `default`).
 
 `data: PromptRun` with `status: "running"`. Progress arrives as `prompt_run` stream events.
 

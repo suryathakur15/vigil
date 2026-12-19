@@ -264,6 +264,11 @@
     0 1px 2px oklch(0% 0 0 / 0.25),
     inset 0 0 0 1px var(--stroke);
 }
+.segmentWarn {
+  background: var(--err-soft);
+  color: var(--err);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--err) 40%, transparent);
+}
 
 .toggleRow {
   display: inline-flex;

@@ -230,7 +230,7 @@ export type StreamEvent =
   | { type: 'ingest'; backfilling: boolean; vault_records: number }
   | { type: 'prompt_run'; run: PromptRun; event: PromptEvent | null };
 
-export type PermissionMode = 'default' | 'acceptEdits' | 'plan';
+export type PermissionMode = 'plan' | 'default' | 'acceptEdits' | 'auto' | 'bypassPermissions';
 
 export type PromptImage = { media_type: string; data: string };
 

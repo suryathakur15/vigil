@@ -80,6 +80,25 @@ describe('Prompt panel', () => {
     expect(within(card).getByText(/1 image/)).toBeInTheDocument();
   });
 
+  it('offers every Claude Code mode, and warns while Full access is chosen', async () => {
+    const { user, calls } = await open(pick(false));
+    const modes = within(screen.getByRole('radiogroup', { name: 'Permission mode' })).getAllByRole('radio');
+    expect(modes.map((m) => m.textContent)).toEqual(['Plan', 'Ask', 'Edit files', 'Auto', 'Full access']);
+    expect(screen.queryByText(/Full access: the agent can run any command/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Full access' }));
+    expect(screen.getByRole('radio', { name: 'Full access' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/Full access: the agent can run any command/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Auto' }));
+    expect(screen.queryByText(/Full access: the agent can run any command/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'tidy up');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByRole('region', { name: 'Prompt run' });
+    const body = JSON.parse(String((prompts(calls)[0] as [string, RequestInit])[1].body)) as { permission_mode: string };
+    expect(body.permission_mode).toBe('auto');
+  });
+
   it('asks before sending into a session that was active moments ago', async () => {
     const { user, calls } = await open(pick(true));
     await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'keep going');

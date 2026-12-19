@@ -50,9 +50,11 @@ const (
 	defaultMaxRuns = 3
 )
 
-// PermissionModes are the modes a run may use. Modes that skip approval entirely are deliberately absent: a headless
-// run has nobody to ask, so tools that need approval are refused and reported instead.
-var PermissionModes = []string{"default", "acceptEdits", "plan"}
+// PermissionModes are the modes a run may use, as Claude Code names them. A headless run has nobody to ask, so in
+// "default" mode tools that need approval are refused and reported. "auto" lets Claude Code's own safety check approve
+// or block each tool call; "bypassPermissions" skips every check and is the user's explicit choice in the UI.
+// "dontAsk" is left out: headless, it behaves exactly like "default".
+var PermissionModes = []string{"plan", "default", "acceptEdits", "auto", "bypassPermissions"}
 
 var (
 	// ErrInvalid marks a request that cannot be carried out as given. Its message is safe to show.

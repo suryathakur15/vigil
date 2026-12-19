@@ -27,7 +27,7 @@ type MockRun = {
 };
 
 const STEP_MS = import.meta.env.MODE === 'test' ? 5 : 700;
-const MODES = ['default', 'acceptEdits', 'plan'];
+const MODES = ['plan', 'default', 'acceptEdits', 'auto', 'bypassPermissions'];
 
 let runs: MockRun[] = [];
 let counter = 0;

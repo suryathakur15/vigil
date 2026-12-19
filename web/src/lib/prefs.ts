@@ -9,7 +9,7 @@ export type Density = 'comfortable' | 'compact';
 export type GroupBy = 'day' | 'project' | 'none';
 /** Session page header: collapsed by default with a button to expand; auto shrinks it while reading. */
 export type HeaderMode = 'auto' | 'expanded' | 'compact';
-export type PromptModePref = 'plan' | 'default' | 'acceptEdits';
+export type PromptModePref = 'plan' | 'default' | 'acceptEdits' | 'auto' | 'bypassPermissions';
 
 export const ACCENTS = [
   { id: 'indigo', label: 'Indigo', hue: 275 },
@@ -129,7 +129,8 @@ export function sanitizePrefs(raw: unknown): Prefs {
     },
     analyticsRangeDays: count(raw.analyticsRangeDays, d.analyticsRangeDays),
     sessionHeader: pick(raw.sessionHeader, ['auto', 'expanded', 'compact'] as const, d.sessionHeader),
-    promptMode: pick(raw.promptMode, ['plan', 'default', 'acceptEdits'] as const, d.promptMode),
+    // Full access (bypassPermissions) is never restored: after a reload the composer is back to a mode with checks.
+    promptMode: pick(raw.promptMode, ['plan', 'default', 'acceptEdits', 'auto'] as const, d.promptMode),
     promptModel: text(raw.promptModel, d.promptModel),
     promptEffort: text(raw.promptEffort, d.promptEffort),
   };

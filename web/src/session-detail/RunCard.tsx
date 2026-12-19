@@ -92,7 +92,7 @@ export function RunCard({ run, onCancel, cancelling }: Props) {
       )}
       {o && o.permission_denials > 0 && (
         <p className={s.warn} role="note">
-          <TriangleAlert size={14} aria-hidden /> {o.permission_denials} tool {o.permission_denials === 1 ? 'call was' : 'calls were'} refused because they needed approval. Use “Edit files”, or continue in a terminal.
+          <TriangleAlert size={14} aria-hidden /> {o.permission_denials} tool {o.permission_denials === 1 ? 'call was' : 'calls were'} refused because they needed approval. Try “Edit files” or “Auto”, or continue in a terminal.
         </p>
       )}
       {run.error && run.status !== 'succeeded' && run.status !== 'cancelled' && (
