@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTransport } from '../lib/api';
@@ -32,6 +32,28 @@ async function open(s: Session): Promise<{ user: ReturnType<typeof userEvent.set
   return { user, calls };
 }
 
+/** jsdom does not scroll by itself: jump the timeline to its end, where a run is shown, like a reader at the bottom. */
+async function toEnd(): Promise<HTMLElement> {
+  const feed = screen.getByRole('feed', { name: 'Session timeline' });
+  await act(async () => {
+    feed.scrollTop = 10_000_000;
+    fireEvent.scroll(feed);
+    await new Promise((done) => setTimeout(done, 20));
+  });
+  return feed;
+}
+
+/** The run's line in the timeline, once it is there. */
+async function runRow(): Promise<HTMLElement> {
+  let row: HTMLElement | null = null;
+  await waitFor(async () => {
+    await toEnd();
+    row = screen.getByRole('region', { name: 'Prompt run' });
+  });
+  if (!row) throw new Error('no run row');
+  return row;
+}
+
 describe('Prompt panel', () => {
   it('sends the prompt with the chosen mode and follows the run to the answer', async () => {
     const { user, calls } = await open(pick(false));
@@ -58,11 +80,16 @@ describe('Prompt panel', () => {
     await user.clear(box);
     await user.type(box, 'check src/app.ts{Enter}');
 
-    const card = await screen.findByRole('region', { name: 'Prompt run' });
-    expect(within(card).getByText('check src/app.ts')).toBeInTheDocument();
-    expect(await within(card).findByText('Looked at src/app.ts: nothing to change.')).toBeInTheDocument();
-    expect(within(card).getByText('Done')).toBeInTheDocument();
+    // The prompt and the agent's answer arrive in the transcript itself, in order, followed by the run's summary.
+    await waitFor(async () => expect(within(await runRow()).getByText('Done')).toBeInTheDocument());
+    const feed = await toEnd();
+    const text = feed.textContent ?? '';
+    expect(text.indexOf('check src/app.ts')).toBeGreaterThan(-1);
+    expect(text.indexOf('Looked at src/app.ts: nothing to change.')).toBeGreaterThan(text.indexOf('check src/app.ts'));
+    expect(within(feed).queryByText('Sending…')).not.toBeInTheDocument();
+    const card = await runRow();
     expect(within(card).getByText(/\$0\.04 of \$2\.50 · 2 turns/)).toBeInTheDocument();
+    expect(within(card).getByText('Edit files')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('');
 
     const sent = prompts(calls);
@@ -94,7 +121,7 @@ describe('Prompt panel', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'tidy up');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    await screen.findByRole('region', { name: 'Prompt run' });
+    await runRow();
     const body = JSON.parse(String((prompts(calls)[0] as [string, RequestInit])[1].body)) as { permission_mode: string };
     expect(body.permission_mode).toBe('auto');
   });
@@ -108,7 +135,7 @@ describe('Prompt panel', () => {
 
     expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('keep going');
     await user.click(screen.getByRole('button', { name: 'Send anyway' }));
-    expect(await screen.findByRole('region', { name: 'Prompt run' })).toBeInTheDocument();
+    expect(await runRow()).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Prompt for this session' })).toHaveValue('');
     const bodies = prompts(calls).map((c) => JSON.parse(String((c as [string, RequestInit])[1].body)) as { force: boolean });
     expect(bodies.map((b) => b.force)).toEqual([false, true]);
@@ -118,9 +145,19 @@ describe('Prompt panel', () => {
     const { user } = await open(pick(false));
     await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'please fail');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    const card = await screen.findByRole('region', { name: 'Prompt run' });
-    await waitFor(() => expect(within(card).getByText('Failed')).toBeInTheDocument());
-    expect(within(card).getByRole('alert')).toHaveTextContent('Claude Code reported an error');
+    await waitFor(async () => expect(within(await runRow()).getByText('Failed')).toBeInTheDocument());
+    expect(within(await runRow()).getByRole('alert')).toHaveTextContent('Claude Code reported an error');
+  });
+
+  it('shows the prompt at once, says what the agent is doing, and can stop it', async () => {
+    const { user, calls } = await open(pick(false));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'look around, slow{Enter}');
+    const row = await runRow();
+    expect(within(row).getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    expect(within(row).queryByText(/\{/)).not.toBeInTheDocument(); // plain words, never raw JSON
+    await user.click(within(row).getByRole('button', { name: 'Stop' }));
+    await waitFor(async () => expect(within(await runRow()).getByText('Cancelled')).toBeInTheDocument());
+    expect(calls.mock.calls.some((c) => String(c[0]).endsWith('/cancel'))).toBe(true);
   });
 
   it('is not offered for tools that cannot be resumed', async () => {

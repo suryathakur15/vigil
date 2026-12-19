@@ -3,9 +3,6 @@ import type { PromptEvent, PromptRun, PromptRunStatus } from '../lib/types';
 /** Longest prompt the daemon accepts, in bytes. */
 export const MAX_PROMPT_BYTES = 32 * 1024;
 
-/** Events shown in the run card; the full list opens in the inspector, so the page never scrolls inside itself. */
-export const FEED_TAIL = 5;
-
 export function promptBytes(text: string): number {
   return new TextEncoder().encode(text.trim()).length;
 }
@@ -37,20 +34,6 @@ export function mergeRunUpdate(current: PromptRun | null, run: PromptRun, event:
 /** The newest run of a session, from the list the daemon remembers. */
 export function latestRun(runs: PromptRun[]): PromptRun | null {
   return runs.reduce<PromptRun | null>((best, r) => (best === null || r.started_at > best.started_at ? r : best), null);
-}
-
-/**
- * The tail of the feed: consecutive "thinking" steps collapse into one, and a thinking step is only kept when it is
- * the latest thing that happened (once the agent says something, that it thought first is noise).
- */
-export function feedTail(events: PromptEvent[], n = FEED_TAIL): PromptEvent[] {
-  const out: PromptEvent[] = [];
-  for (const e of events) {
-    const prev = out[out.length - 1];
-    if (prev?.kind === 'thinking') out.pop();
-    out.push(e);
-  }
-  return out.slice(-n);
 }
 
 const STATUS_LABEL: Record<PromptRunStatus, string> = {

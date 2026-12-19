@@ -32,14 +32,17 @@ type Event struct {
 
 // Outcome is what the final `result` line of a turn reports.
 type Outcome struct {
-	Text        string  `json:"text"`
-	IsError     bool    `json:"is_error"`
-	CostUSD     float64 `json:"cost_usd"`
-	Turns       int     `json:"turns"`
-	Denials     int     `json:"permission_denials"` // tool calls refused because they needed approval
-	DurationMs  int64   `json:"duration_ms"`
-	StopReason  string  `json:"stop_reason"`
-	ResultFound bool    `json:"-"`
+	Text    string  `json:"text"`
+	IsError bool    `json:"is_error"`
+	CostUSD float64 `json:"cost_usd"`
+	Turns   int     `json:"turns"`
+	Denials int     `json:"permission_denials"` // tool calls refused because they needed approval
+	// DeniedTools names each refused call's tool, in order (a tool refused twice appears twice), so the UI can say
+	// what was blocked rather than only how many.
+	DeniedTools []string `json:"denied_tools"`
+	DurationMs  int64    `json:"duration_ms"`
+	StopReason  string   `json:"stop_reason"`
+	ResultFound bool     `json:"-"`
 }
 
 type streamLine struct {
@@ -110,10 +113,16 @@ func Parse(raw []byte) (events []Event, out Outcome) {
 			}
 		}
 	case "result":
-		var denials []json.RawMessage
+		var denials []struct {
+			Tool string `json:"tool_name"`
+		}
 		_ = json.Unmarshal(l.Denials, &denials) // absent or null means none
+		denied := make([]string, 0, len(denials))
+		for _, d := range denials {
+			denied = append(denied, d.Tool)
+		}
 		out = Outcome{Text: l.Result, IsError: l.IsError, CostUSD: l.CostUSD, Turns: l.NumTurns, Denials: len(denials),
-			DurationMs: l.DurationMs, StopReason: l.StopReason, ResultFound: true}
+			DeniedTools: denied, DurationMs: l.DurationMs, StopReason: l.StopReason, ResultFound: true}
 		kind := KindResult
 		if l.IsError {
 			kind = KindError

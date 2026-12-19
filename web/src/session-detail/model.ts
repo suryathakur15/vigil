@@ -2,7 +2,7 @@
  * Flattens API messages into the rows the timeline renders. Tool results are
  * attached to their call by `tool_call_id`, wherever in the session they land.
  */
-import type { Message, Part, Session, Usage } from '../lib/types';
+import type { Message, Part, PromptRun, Session, Usage } from '../lib/types';
 
 type Base = {
   key: string;
@@ -14,7 +14,8 @@ type Base = {
   usage?: Usage;
 };
 
-export type UserItem = Base & { type: 'user'; text: string; part: Part };
+/** `pending`: a prompt sent from Vigil that has not reached the transcript yet (see liveTurn.ts). */
+export type UserItem = Base & { type: 'user'; text: string; part: Part; pending?: boolean };
 export type TextItem = Base & { type: 'text'; text: string; part: Part; model: string; role: Message['role'] };
 export type ThinkingItem = Base & { type: 'thinking'; text: string; part: Part };
 export type ToolItem = Base & {
@@ -38,7 +39,10 @@ export type SubagentItem = Base & {
   attached: boolean;
 };
 
-export type TimelineItem = UserItem | TextItem | ThinkingItem | ToolItem | OrphanResultItem | ImageItem | SubagentItem;
+/** A prompt run sent from Vigil: a live "working" line while it runs, then a one-line summary of how it ended. */
+export type RunItem = Base & { type: 'run'; run: PromptRun };
+
+export type TimelineItem = UserItem | TextItem | ThinkingItem | ToolItem | OrphanResultItem | ImageItem | SubagentItem | RunItem;
 
 type ResultRef = { part: Part; msg: Message };
 
@@ -156,6 +160,8 @@ function baseHeight(item: TimelineItem): number {
       return 44;
     case 'subagent':
       return 56;
+    case 'run':
+      return 52;
     default:
       return 42;
   }

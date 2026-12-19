@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useKeys } from '../lib/hotkeys';
 import s from './detail.module.css';
 import { Minimap } from './Minimap';
@@ -33,6 +33,9 @@ const END_SLACK = 120;
 
 export function Timeline({ items, targetSeq, complete, freshFrom, live, theme, onRaw, onCopyLink, onScrolled, ref }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  // True while the reader is at the bottom. Then anything that makes the timeline taller (new messages, the live run
+  // line, rows growing once measured) keeps the view at the bottom, like a chat.
+  const atEnd = useRef(targetSeq === null);
   const onScrolledRef = useRef(onScrolled);
   useEffect(() => {
     onScrolledRef.current = onScrolled;
@@ -44,6 +47,7 @@ export function Timeline({ items, targetSeq, complete, freshFrom, live, theme, o
     let frame = 0;
     const check = (): void => {
       frame = 0;
+      atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < END_SLACK;
       const next = scrolled ? el.scrollTop > TOP_AT : el.scrollTop > SCROLLED_AT;
       if (next !== scrolled) {
         scrolled = next;
@@ -121,6 +125,13 @@ export function Timeline({ items, targetSeq, complete, freshFrom, live, theme, o
     };
   }, [last, complete, virt]);
 
+  const total = virt.getTotalSize();
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || followEnd.current || !atEnd.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [total, items.length]);
+
   const goTo = useCallback(
     (index: number, align: 'start' | 'center' | 'auto' = 'auto') => {
       if (index < 0 || index >= items.length) return;
@@ -131,7 +142,15 @@ export function Timeline({ items, targetSeq, complete, freshFrom, live, theme, o
   );
 
   useImperativeHandle(ref, () => ({
-    scrollToEnd: () => virt.scrollToIndex(items.length - 1, { align: 'end' }),
+    scrollToEnd: () => {
+      atEnd.current = true;
+      virt.scrollToIndex(items.length - 1, { align: 'end' });
+      // Then to the true bottom, past the end padding, once the last rows are measured.
+      requestAnimationFrame(() => {
+        const el = scrollRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    },
     isAtEnd: () => {
       const el = scrollRef.current;
       return !el || el.scrollHeight - el.scrollTop - el.clientHeight < END_SLACK;

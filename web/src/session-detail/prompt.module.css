@@ -305,45 +305,71 @@
   gap: 6px;
 }
 
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-2);
-  flex-wrap: wrap;
-}
 .spacer {
   flex: 1;
 }
 
-.card {
+/* The run's own line in the timeline: slim while working, a quiet summary once done. */
+.run {
   animation: rise 220ms var(--ease-out);
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--gap-2);
-  padding: var(--gap-2) var(--gap-3);
+  gap: 6px;
+  padding: 8px 12px;
   border-radius: var(--r-card);
-  border: 1px solid var(--stroke);
-  background: var(--surface-solid);
+  border: 1px dashed var(--stroke-strong);
+  background: transparent;
 }
-.meta {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
+.run[data-status='running'] {
+  border-style: solid;
+  border-color: color-mix(in oklch, var(--accent) 35%, transparent);
+  background: var(--accent-softer);
 }
-
-.input {
-  margin: 0;
+.runHead {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+.activity {
   color: var(--text-1);
   font-size: var(--fs-sm);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  font-weight: 550;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  white-space: pre-wrap;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.inputLabel {
-  font-weight: 600;
-  color: var(--accent-text);
+.pulse {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: ping 1.6s ease-out infinite;
+}
+@keyframes ping {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
 }
 
 .feed {
@@ -474,14 +500,16 @@
   .dropHint,
   .event,
   .panel,
-  .card,
+  .run,
+  .pulse::after,
   .thumb {
     animation: none;
   }
 }
 :root[data-motion='reduce'] .event,
 :root[data-motion='reduce'] .panel,
-:root[data-motion='reduce'] .card,
+:root[data-motion='reduce'] .run,
+:root[data-motion='reduce'] .pulse::after,
 :root[data-motion='reduce'] .thumb {
   animation: none;
 }

@@ -374,7 +374,7 @@ export function promptRun(v: unknown): T.PromptRun {
     ended_at: num(r.ended_at),
     error: str(r.error),
     outcome: o
-      ? { text: str(o.text), is_error: bool(o.is_error), cost_usd: num(o.cost_usd), turns: num(o.turns), permission_denials: num(o.permission_denials), duration_ms: num(o.duration_ms), stop_reason: str(o.stop_reason) }
+      ? { text: str(o.text), is_error: bool(o.is_error), cost_usd: num(o.cost_usd), turns: num(o.turns), permission_denials: num(o.permission_denials), denied_tools: Array.isArray(o.denied_tools) ? strings(o.denied_tools) : [], duration_ms: num(o.duration_ms), stop_reason: str(o.stop_reason) }
       : null,
     events: list(r.events, promptEvent, 'prompt events'),
     event_count: num(r.event_count),

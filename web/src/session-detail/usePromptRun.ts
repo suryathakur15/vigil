@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStreamEvent } from '../app/stream';
 import { usePromptRunDetail, usePromptRuns } from '../lib/queries';
 import type { PromptRun } from '../lib/types';
@@ -36,5 +36,6 @@ export function usePromptRun(sessionId: string, enabled: boolean): { run: Prompt
     setRun((cur) => mergeRunUpdate(cur, ev.run, ev.event));
   });
 
-  return { run, adopt: (r) => setRun((cur) => mergeRunUpdate(cur, r, null)) };
+  const adopt = useCallback((r: PromptRun) => setRun((cur) => mergeRunUpdate(cur, r, null)), []);
+  return { run, adopt };
 }

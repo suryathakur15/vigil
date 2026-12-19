@@ -34,7 +34,7 @@ function draw(canvas: HTMLCanvasElement, items: TimelineItem[]): void {
   // Two passes so prompts and errors are never hidden under tool ticks.
   ctx.globalAlpha = 0.5;
   items.forEach((it, i) => {
-    if (it.type === 'user' || it.type === 'subagent' || isError(it)) return;
+    if (it.type === 'user' || it.type === 'subagent' || it.type === 'run' || isError(it)) return;
     ctx.fillStyle = it.type === 'tool' ? colors.tool : colors.text;
     const w = it.type === 'tool' ? 6 : 10;
     ctx.fillRect(WIDTH - 4 - w, i * step, w, h);

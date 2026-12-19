@@ -248,7 +248,7 @@ export type PromptEventKind = 'status' | 'text' | 'thinking' | 'tool_call' | 'to
 
 export type PromptEvent = { seq: number; at: number; kind: PromptEventKind; text: string; tool: string; is_error: boolean };
 
-export type PromptOutcome = { text: string; is_error: boolean; cost_usd: number; turns: number; permission_denials: number; duration_ms: number; stop_reason: string };
+export type PromptOutcome = { text: string; is_error: boolean; cost_usd: number; turns: number; permission_denials: number; denied_tools: string[]; duration_ms: number; stop_reason: string };
 
 export type PromptRunStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
 

@@ -149,16 +149,39 @@ function generate(s: Session, count: number, vaultBase: number): Message[] {
 
 const cache = new Map<string, Message[]>();
 
+/** Messages written after the generated history, as a mock prompt run writes them (see `appendMessages`). */
+const appended = new Map<string, Message[]>();
+
 export function transcript(s: Session, vaultBase: number): Message[] {
   const hit = cache.get(s.id);
   if (hit && hit.length === s.message_count) return hit;
-  const made = generate(s, s.message_count, vaultBase);
+  const extra = appended.get(s.id) ?? [];
+  const made = [...generate(s, Math.max(0, s.message_count - extra.length), vaultBase), ...extra];
   cache.set(s.id, made);
   return made;
 }
 
+/**
+ * Appends messages to a session's transcript, like Claude Code writing to the session file during a run. Returns
+ * them with their seq, vault_seq and part ids filled in; the caller bumps the session's `message_count`.
+ */
+export function appendMessages(s: Session, vaultBase: number, msgs: Array<Omit<Message, 'seq' | 'vault_seq' | 'id'>>): Message[] {
+  const current = transcript(s, vaultBase);
+  const extra = appended.get(s.id) ?? [];
+  let partId = current.reduce((n, m) => Math.max(n, ...m.parts.map((p) => p.id)), 0);
+  const added = msgs.map((m, i) => {
+    const n = current.length + i + 1;
+    const seq = vaultBase + n;
+    return { ...m, seq, vault_seq: seq, id: `msg_${n.toString(36).padStart(5, '0')}`, parts: m.parts.map((p) => ({ ...p, id: ++partId })) };
+  });
+  appended.set(s.id, [...extra, ...added]);
+  cache.set(s.id, [...current, ...added]);
+  return added;
+}
+
 export function clearTranscripts(): void {
   cache.clear();
+  appended.clear();
 }
 
 /** A plausible native record for GET /raw/{vault_seq}. */

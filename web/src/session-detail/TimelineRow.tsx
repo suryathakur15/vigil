@@ -5,6 +5,7 @@ import { Markdown } from '../ui/Markdown';
 import s from './detail.module.css';
 import type { TimelineItem } from './model';
 import { SubagentCard } from './SubagentCard';
+import { RunRow } from './RunRow';
 import { OrphanResultRow, ToolCallRow } from './ToolCallRow';
 import { UsageLine } from './UsageLine';
 
@@ -38,13 +39,13 @@ function Body({ item, open, live, actions, depth = 0 }: Pick<Props, 'item' | 'op
     case 'user': {
       const long = item.text.length > LONG_PROMPT;
       return (
-        <div className={s.user}>
+        <div className={s.user} data-pending={item.pending || undefined}>
           <div className={s.userHead}>
             <span className={s.avatar}>
               <User size={13} aria-hidden />
             </span>
             <span className={s.who}>You</span>
-            <span className={s.turnNo}>Turn {item.turn}</span>
+            <span className={s.turnNo}>{item.pending ? 'Sending…' : `Turn ${item.turn}`}</span>
             <time className={s.time} dateTime={new Date(item.ts).toISOString()}>
               {clock(item.ts)}
             </time>
@@ -100,6 +101,8 @@ function Body({ item, open, live, actions, depth = 0 }: Pick<Props, 'item' | 'op
       return <OrphanResultRow item={item} open={open} onToggle={toggle} />;
     case 'subagent':
       return <SubagentCard item={item} open={open} onToggle={toggle} onRaw={actions.onRaw} depth={depth} />;
+    case 'run':
+      return <RunRow run={item.run} />;
     case 'image':
       return (
         <div className={s.image}>
@@ -125,8 +128,8 @@ export const TimelineRow = memo(function TimelineRow({ item, index, open, active
           <UsageLine usage={item.usage} />
         </div>
       )}
-      {/* A subagent card carries its own link; it has no record of its own in this session. */}
-      {item.type !== 'subagent' && <RowTools item={item} actions={actions} />}
+      {/* A subagent card carries its own link; a run line and a prompt still on its way have no record yet. */}
+      {hasRecord(item) && <RowTools item={item} actions={actions} />}
     </div>
   );
 });
@@ -146,6 +149,10 @@ function RowTools({ item, actions }: Pick<Props, 'item' | 'actions'>) {
       </button>
     </div>
   );
+}
+
+function hasRecord(item: TimelineItem): boolean {
+  return item.type !== 'subagent' && item.type !== 'run' && !(item.type === 'user' && item.pending);
 }
 
 function modelLabelFor(item: TimelineItem): string {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PromptEvent, PromptRun } from '../lib/types';
-import { feedTail, latestRun, mergeRunUpdate, promptProblem } from './promptRun';
+import { latestRun, mergeRunUpdate, promptProblem } from './promptRun';
 
 const ev = (seq: number, kind: PromptEvent['kind'] = 'text', text = `e${seq}`): PromptEvent => ({ seq, at: seq, kind, text, tool: '', is_error: false });
 
@@ -46,17 +46,6 @@ describe('mergeRunUpdate', () => {
     const newer = mergeRunUpdate(shown, run('c', 9), ev(1));
     expect(newer.id).toBe('c');
     expect(newer.events.map((e) => e.seq)).toEqual([1]);
-  });
-});
-
-describe('feedTail', () => {
-  it('collapses thinking and keeps it only when it is the latest step', () => {
-    const tail = feedTail([ev(1, 'thinking'), ev(2, 'thinking'), ev(3), ev(4, 'thinking')]);
-    expect(tail.map((e) => e.seq)).toEqual([3, 4]);
-  });
-
-  it('keeps only the last n', () => {
-    expect(feedTail([1, 2, 3, 4, 5, 6, 7].map((n) => ev(n)), 3).map((e) => e.seq)).toEqual([5, 6, 7]);
   });
 });
 

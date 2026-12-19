@@ -5,6 +5,12 @@
 - The prompt box offers every Claude Code permission mode: Plan, Ask, Edit files, **Auto** (Claude Code's safety check
   approves or blocks each tool call) and **Full access** (`bypassPermissions`, no checks). Full access is shown in red
   with a warning and is never restored after a reload.
+- A prompt sent from a session page now reads like one typed in the terminal. It appears in the transcript at once,
+  the agent's tool calls and answer follow fully rendered, and a slim line below says what the agent is doing right now
+  ("Reading src/app.ts", not raw JSON), with elapsed time and Stop. Once done, that line becomes a summary anchored to
+  its turn: status, time, cost and turns, and which tools were refused for lack of approval. The page follows the run
+  while you are at the bottom. The separate run card above the prompt box is gone.
+- Run outcomes list the refused tools (`outcome.denied_tools`), not only how many.
 
 ## 1.0.1 — 2026-12-17
 

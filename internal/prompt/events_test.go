@@ -42,10 +42,11 @@ func TestParse(t *testing.T) {
 			}},
 		{name: "plain user text is not a feed event", line: `{"type":"user","message":{"content":"hi"}}`},
 		{name: "result success",
-			line:  `{"type":"result","subtype":"success","result":"done","is_error":false,"total_cost_usd":0.25,"num_turns":3,"permission_denials":[{"tool_name":"Bash"}]}`,
+			line:  `{"type":"result","subtype":"success","result":"done","is_error":false,"total_cost_usd":0.25,"num_turns":3,"permission_denials":[{"tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"rm x"}},{"tool_name":"Write"}]}`,
 			kinds: []string{KindResult},
 			check: func(t *testing.T, _ []Event, out Outcome) {
-				if !out.ResultFound || out.Text != "done" || out.CostUSD != 0.25 || out.Turns != 3 || out.Denials != 1 {
+				if !out.ResultFound || out.Text != "done" || out.CostUSD != 0.25 || out.Turns != 3 || out.Denials != 2 ||
+					strings.Join(out.DeniedTools, ",") != "Bash,Write" {
 					t.Fatalf("unexpected outcome %+v", out)
 				}
 			}},

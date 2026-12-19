@@ -5,17 +5,21 @@ import { useInspector } from '../app/inspector';
 import { usePrefs } from '../app/prefs';
 import { useStreamEvent } from '../app/stream';
 import { exact } from '../lib/format';
-import { flattenMessages, hasMoreHistory, isLive, useMessages, useSession } from '../lib/queries';
+import { errorMessage } from '../lib/api';
+import { flattenMessages, hasMoreHistory, isLive, useCancelPrompt, useMessages, useSession } from '../lib/queries';
 import { Button } from '../ui/controls';
 import { EmptyState, ErrorState, Skeleton } from '../ui/feedback';
 import s from './detail.module.css';
 import { Header } from './Header';
+import { mergeRun } from './liveTurn';
 import { PromptPanel } from './PromptPanel';
 import { buildTimeline, type TimelineItem } from './model';
 import { RawRecord } from './RawRecord';
+import { RunControlsContext, type RunControls } from './RunRow';
 import { sessionPath } from './SubagentCard';
 import { isSubagent, nestSubagents } from './subagents';
 import { Timeline, type TimelineHandle } from './Timeline';
+import { usePromptRun } from './usePromptRun';
 
 function TimelineSkeleton() {
   return (
@@ -53,8 +57,24 @@ export default function SessionDetail() {
   const messages = useMemo(() => flattenMessages(msgs.data), [msgs.data]);
   const moreHistory = hasMoreHistory(msgs.data);
   const children = detail.data?.children;
-  // Subagents sit inline where they started; resumes and forks stay in the header.
-  const items = useMemo(() => nestSubagents(buildTimeline(messages), children ?? [], !moreHistory), [messages, children, moreHistory]);
+  // Prompts can be sent from here only into Claude Code sessions (not subagents).
+  const canPrompt = detail.data ? detail.data.session.source === 'claudecode' && !isSubagent(detail.data.session) : false;
+  const { run, adopt } = usePromptRun(id, canPrompt);
+  const cancel = useCancelPrompt();
+  const [runError, setRunError] = useState<string | null>(null);
+  const runControls = useMemo<RunControls>(
+    () => ({
+      stopping: cancel.isPending,
+      onStop: (runId) => cancel.mutate(runId, { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(errorMessage(err)) }),
+    }),
+    [cancel, adopt],
+  );
+  // Subagents sit inline where they started; resumes and forks stay in the header. A run sent from Vigil is merged
+  // in where it belongs, so it reads like a prompt typed in the terminal.
+  const items = useMemo(
+    () => mergeRun(nestSubagents(buildTimeline(messages), children ?? [], !moreHistory), run),
+    [messages, children, moreHistory, run],
+  );
 
   // Walk the history page by page; the first page is on screen immediately.
   // A failed page stops the walk; the user retries from the banner below.
@@ -80,7 +100,7 @@ export default function SessionDetail() {
   const { open } = inspector;
   const onRaw = useCallback(
     (item: TimelineItem) => {
-      if (item.type === 'subagent') return;
+      if (item.type === 'subagent' || item.type === 'run') return;
       const part = item.type === 'tool' ? item.call : item.part;
       open({
         key: `raw:${item.key}`,
@@ -108,83 +128,102 @@ export default function SessionDetail() {
   const live = session ? isLive(session) : false;
 
   return (
-    <div className={s.screen}>
-      {session ? (
-        <Header
-          session={session}
-          childSessions={detail.data?.children ?? []}
-          loaded={messages.length}
-          loading={moreHistory}
-          collapsed={compact}
-          onToggleCompact={toggleHeader}
-        />
-      ) : (
-        <div className={`${s.header} glass`} role="status" aria-label="Loading the session">
-          <Skeleton width="46%" height={22} />
-          <Skeleton width="62%" height={14} style={{ marginTop: 10 }} />
-          <Skeleton width="100%" height={36} style={{ marginTop: 14 }} radius={10} />
-        </div>
-      )}
-
-      <section className={s.body} aria-label="Transcript">
-        <div className={s.transcript}>
-        {msgs.isPending ? (
-          <TimelineSkeleton />
-        ) : msgs.isError && messages.length === 0 ? (
-          <ErrorState error={msgs.error} title="Could not load the transcript" onRetry={() => void msgs.refetch()} />
-        ) : items.length === 0 ? (
-          <EmptyState icon={<MessagesSquare size={18} />} title="This session has no messages yet">
-            The agent tool created the session but has not written anything. New messages appear here as they arrive.
-          </EmptyState>
-        ) : (
-          <Timeline
-            key={id}
-            ref={timelineRef}
-            items={items}
-            targetSeq={targetSeq}
-            complete={!moreHistory}
-            freshFrom={freshFrom?.id === id ? freshFrom.at : Number.MAX_SAFE_INTEGER}
-            live={live}
-            theme={resolvedTheme}
-            onRaw={onRaw}
-            onCopyLink={onCopyLink}
-            onScrolled={setScrolled}
+    <RunControlsContext.Provider value={runControls}>
+      <div className={s.screen}>
+        {session ? (
+          <Header
+            session={session}
+            childSessions={detail.data?.children ?? []}
+            loaded={messages.length}
+            loading={moreHistory}
+            collapsed={compact}
+            onToggleCompact={toggleHeader}
           />
+        ) : (
+          <div className={`${s.header} glass`} role="status" aria-label="Loading the session">
+            <Skeleton width="46%" height={22} />
+            <Skeleton width="62%" height={14} style={{ marginTop: 10 }} />
+            <Skeleton width="100%" height={36} style={{ marginTop: 14 }} radius={10} />
+          </div>
         )}
 
-        {moreHistory && session && (
-          <div className={s.progress} role="status" aria-live="polite">
-            <span className={s.progressBar} style={{ transform: `scaleX(${Math.min(1, messages.length / Math.max(1, session.message_count))})` }} />
-            <span className="num">
-              Loading messages: {exact(messages.length)} of {exact(session.message_count)}
-            </span>
+        <section className={s.body} aria-label="Transcript">
+          <div className={s.transcript}>
+          {msgs.isPending ? (
+            <TimelineSkeleton />
+          ) : msgs.isError && messages.length === 0 ? (
+            <ErrorState error={msgs.error} title="Could not load the transcript" onRetry={() => void msgs.refetch()} />
+          ) : items.length === 0 ? (
+            <EmptyState icon={<MessagesSquare size={18} />} title="This session has no messages yet">
+              The agent tool created the session but has not written anything. New messages appear here as they arrive.
+            </EmptyState>
+          ) : (
+            <Timeline
+              key={id}
+              ref={timelineRef}
+              items={items}
+              targetSeq={targetSeq}
+              complete={!moreHistory}
+              freshFrom={freshFrom?.id === id ? freshFrom.at : Number.MAX_SAFE_INTEGER}
+              live={live}
+              theme={resolvedTheme}
+              onRaw={onRaw}
+              onCopyLink={onCopyLink}
+              onScrolled={setScrolled}
+            />
+          )}
+
+          {moreHistory && session && (
+            <div className={s.progress} role="status" aria-live="polite">
+              <span className={s.progressBar} style={{ transform: `scaleX(${Math.min(1, messages.length / Math.max(1, session.message_count))})` }} />
+              <span className="num">
+                Loading messages: {exact(messages.length)} of {exact(session.message_count)}
+              </span>
+            </div>
+          )}
+          {msgs.isError && messages.length > 0 && (
+            <div className={s.progress} role="alert">
+              Could not load the rest of the transcript.
+              <Button size="sm" variant="ghost" onClick={() => void fetchNextPage()}>
+                Retry
+              </Button>
+            </div>
+          )}
+          {unseen > 0 && (
+            <button
+              type="button"
+              className={`${s.newPill} glass-strong`}
+              onClick={() => {
+                setUnseen(0);
+                timelineRef.current?.scrollToEnd();
+              }}
+            >
+              <ArrowDown size={14} aria-hidden />
+              {exact(unseen)} new {unseen === 1 ? 'message' : 'messages'}
+            </button>
+          )}
           </div>
-        )}
-        {msgs.isError && messages.length > 0 && (
-          <div className={s.progress} role="alert">
-            Could not load the rest of the transcript.
-            <Button size="sm" variant="ghost" onClick={() => void fetchNextPage()}>
-              Retry
-            </Button>
-          </div>
-        )}
-        {unseen > 0 && (
-          <button
-            type="button"
-            className={`${s.newPill} glass-strong`}
-            onClick={() => {
-              setUnseen(0);
-              timelineRef.current?.scrollToEnd();
-            }}
-          >
-            <ArrowDown size={14} aria-hidden />
-            {exact(unseen)} new {unseen === 1 ? 'message' : 'messages'}
-          </button>
-        )}
-        </div>
-        {/* The composer is part of the transcript card: same surface, same column, so input and output read as one. */}
-        {session && <PromptPanel sessionId={session.id} enabled={session.source === 'claudecode' && !isSubagent(session)} />}
-      </section>
-    </div>
+          {/* The composer is part of the transcript card: same surface, same column, so input and output read as one. */}
+          {runError && (
+            <div className={s.progress} role="alert">
+              Could not stop the run: {runError}
+            </div>
+          )}
+          {session && (
+            <PromptPanel
+              sessionId={session.id}
+              enabled={canPrompt}
+              run={run}
+              adopt={adopt}
+              onSent={() => {
+                setRunError(null);
+                setUnseen(0);
+                requestAnimationFrame(() => timelineRef.current?.scrollToEnd());
+              }}
+            />
+          )}
+        </section>
+      </div>
+    </RunControlsContext.Provider>
   );
 }

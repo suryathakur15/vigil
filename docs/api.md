@@ -236,7 +236,7 @@ going in total).
 
 `PromptRun`: `{ id, session_id, prompt, permission_mode, model, effort, budget_usd, images (count), status: "running" | "succeeded" | "failed" | "cancelled" |
 "timed_out", started_at, ended_at, error, outcome?: { text, is_error, cost_usd, turns, permission_denials,
-duration_ms, stop_reason }, events: PromptEvent[], event_count, dropped_events }`.
+denied_tools (refused tool names), duration_ms, stop_reason }, events: PromptEvent[], event_count, dropped_events }`.
 `PromptEvent`: `{ seq, at, kind: "status" | "text" | "thinking" | "tool_call" | "tool_result" | "result" | "error",
 text?, tool?, is_error? }`. Event text is cut to 4 KB and thinking text is never included; the full turn is in the
 transcript. A run stops after 30 minutes. Vigil remembers the last 50 finished runs until it restarts.

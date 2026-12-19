@@ -381,6 +381,11 @@
   border: 1px solid color-mix(in oklch, var(--accent) 22%, transparent);
   box-shadow: inset 3px 0 0 var(--accent);
 }
+/* A prompt sent from Vigil that has not reached the transcript yet. */
+.user[data-pending] {
+  border-style: dashed;
+  opacity: 0.85;
+}
 .userHead {
   display: flex;
   align-items: center;
