@@ -108,6 +108,7 @@ func New(d Deps) *Server {
 	api("POST /launch", s.launchSession)
 	api("POST /sessions/{id}/prompt", s.sendPrompt)
 	api("GET /sessions/{id}/prompt-runs", s.sessionPromptRuns)
+	api("GET /prompt-runs", s.listPromptRuns)
 	api("GET /prompt-runs/{id}", s.getPromptRun)
 	api("POST /prompt-runs/{id}/cancel", s.cancelPromptRun)
 	api("POST /prompt-runs/{id}/approve", s.answerPromptRun)

@@ -330,16 +330,16 @@ func TestApprovalsArePutToTheUser(t *testing.T) {
 			if strings.Join(asked.Rules, ",") != "Bash(npm test)" {
 				t.Fatalf("rules %v", asked.Rules)
 			}
-			if err := r.Answer(start.ID, "req-9", DecisionAllow); !errors.Is(err, ErrConflict) {
+			if err := r.Answer(start.ID, "req-9", Answer{Decision: DecisionAllow}); !errors.Is(err, ErrConflict) {
 				t.Fatalf("unknown request: %v", err)
 			}
-			if err := r.Answer(start.ID, "req-1", "maybe"); !errors.Is(err, ErrInvalid) {
+			if err := r.Answer(start.ID, "req-1", Answer{Decision: "maybe"}); !errors.Is(err, ErrInvalid) {
 				t.Fatalf("bad decision: %v", err)
 			}
-			if err := r.Answer(start.ID, "req-1", tc.decision); err != nil {
+			if err := r.Answer(start.ID, "req-1", Answer{Decision: tc.decision}); err != nil {
 				t.Fatal(err)
 			}
-			if err := r.Answer(start.ID, "req-1", tc.decision); !errors.Is(err, ErrConflict) {
+			if err := r.Answer(start.ID, "req-1", Answer{Decision: tc.decision}); !errors.Is(err, ErrConflict) {
 				t.Fatalf("second answer: %v", err)
 			}
 			run := wait(t, r, start.ID)
@@ -393,7 +393,7 @@ func TestApprovalsArePutToTheUser(t *testing.T) {
 		})
 	}
 	r := newRunner(t, nil, nil)
-	if err := r.Answer("nope", "req-1", DecisionAllow); !errors.Is(err, ErrNoRun) {
+	if err := r.Answer("nope", "req-1", Answer{Decision: DecisionAllow}); !errors.Is(err, ErrNoRun) {
 		t.Fatalf("unknown run: %v", err)
 	}
 }
@@ -410,7 +410,55 @@ func TestParseControl(t *testing.T) {
 	if !ok || c.kind != "ask" || string(c.ask.input) != "{}" || len(c.ask.pub.Rules) != 0 {
 		t.Fatalf("ask without input: %+v", c)
 	}
-	if _, err := answerLine(c.ask, DecisionAllowAlways); !errors.Is(err, ErrInvalid) {
+	if _, err := answerLine(c.ask, Answer{Decision: DecisionAllowAlways}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("always allow without a rule: %v", err)
+	}
+}
+
+func TestAlwaysAllowSavesTheEditedRule(t *testing.T) {
+	c, _ := parseControl([]byte(`{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"git fetch origin"},"permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"git fetch origin"}],"behavior":"allow","destination":"localSettings"}]}}`))
+	perms := func(a Answer) (string, error) {
+		line, err := answerLine(c.ask, a)
+		if err != nil {
+			return "", err
+		}
+		var v struct {
+			Response struct {
+				Response struct {
+					Permissions json.RawMessage `json:"updatedPermissions"`
+				} `json:"response"`
+			} `json:"response"`
+		}
+		if err := json.Unmarshal(line, &v); err != nil {
+			t.Fatal(err)
+		}
+		return string(v.Response.Response.Permissions), nil
+	}
+	for _, tc := range []struct {
+		a    Answer
+		want string
+	}{
+		{Answer{Decision: DecisionAllowAlways}, `"ruleContent":"git fetch origin"`},
+		{Answer{Decision: DecisionAllowAlways, Rule: "Bash(git fetch:*)"}, `[{"behavior":"allow","destination":"localSettings","rules":[{"ruleContent":"git fetch:*","toolName":"Bash"}],"type":"addRules"}]`},
+		{Answer{Decision: DecisionAllowAlways, Rule: " Bash(git fetch:*) ", Scope: ScopeUser}, `"destination":"userSettings"`},
+		{Answer{Decision: DecisionAllowAlways, Scope: ScopeUser}, `"destination":"userSettings"`},
+		{Answer{Decision: DecisionAllowAlways, Rule: "Bash"}, `"rules":[{"toolName":"Bash"}]`},
+	} {
+		got, err := perms(tc.a)
+		if err != nil || !strings.Contains(got, tc.want) {
+			t.Errorf("%+v: got %s (%v), want %s", tc.a, got, err, tc.want)
+		}
+	}
+	for _, a := range []Answer{
+		{Decision: DecisionAllowAlways, Rule: "Write(src/**)"},          // another tool
+		{Decision: DecisionAllowAlways, Rule: "Bash(git fetch:*"},       // unbalanced
+		{Decision: DecisionAllowAlways, Rule: "Bash()"},                 // empty content
+		{Decision: DecisionAllowAlways, Rule: "Bash(ls)\nWrite(x)"},     // more than one line
+		{Decision: DecisionAllowAlways, Rule: "Ba sh(ls)"},              // not a tool name
+		{Decision: DecisionAllowAlways, Rule: "Bash(ls)", Scope: "all"}, // unknown scope
+	} {
+		if _, err := perms(a); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%+v: want ErrInvalid, got %v", a, err)
+		}
 	}
 }

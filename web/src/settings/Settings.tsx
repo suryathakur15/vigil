@@ -12,6 +12,7 @@ import { EmptyState, QueryBoundary, Skeleton } from '../ui/feedback';
 import { Card, KeyValues, Page, PageHeader, SourceBadge } from '../ui/surfaces';
 import { PriceEditor } from './Prices';
 import s from './settings.module.css';
+import { notifyPermission } from '../app/approvals';
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -206,6 +207,35 @@ function Appearance() {
   );
 }
 
+function Alerts() {
+  const { prefs, update } = usePrefs();
+  const [perm, setPerm] = useState(notifyPermission);
+  const setNotify = async (on: boolean) => {
+    if (!on || perm === 'granted') return update({ approvalNotify: on });
+    if (perm === 'unsupported' || perm === 'denied') return;
+    const answer = await Notification.requestPermission();
+    setPerm(answer);
+    if (answer === 'granted') update({ approvalNotify: true });
+  };
+  const notifyHint =
+    perm === 'unsupported'
+      ? 'This browser cannot show notifications'
+      : perm === 'denied'
+        ? 'Notifications are blocked for this page; allow them in the browser\'s site settings'
+        : 'When a run needs approval and Vigil is in a background tab. Your browser asks first.';
+  return (
+    <Card title="Approval alerts" subtitle="When a run sent from Vigil waits for your answer">
+      <p className={s.cardNote}>The waiting count always shows in the tab title, and a card with Allow and Deny appears on every screen.</p>
+      <Row label="Desktop notification" hint={notifyHint}>
+        <Toggle label="Desktop notification" hideLabel disabled={perm === 'unsupported' || perm === 'denied'} checked={prefs.approvalNotify && perm === 'granted'} onChange={(on) => void setNotify(on)} />
+      </Row>
+      <Row label="Play a sound" hint="A short chime, made in the browser">
+        <Toggle label="Play a sound" hideLabel checked={prefs.approvalSound} onChange={(approvalSound) => update({ approvalSound })} />
+      </Row>
+    </Card>
+  );
+}
+
 function Display() {
   const { prefs, update } = usePrefs();
   return (
@@ -378,6 +408,7 @@ export default function Settings() {
           <TabPanel value="appearance" className={s.panel}>
             <Appearance />
             <Display />
+            <Alerts />
           </TabPanel>
 
           <TabPanel value="sources" className={s.panel}>

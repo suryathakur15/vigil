@@ -77,6 +77,10 @@ export type Prefs = {
   buttonStyle: ButtonStyle;
   corners: Corners;
   textSize: TextSize;
+  /** A desktop notification when a run needs approval and Vigil is in the background (needs the browser's permission). */
+  approvalNotify: boolean;
+  /** A short chime when a run needs approval. */
+  approvalSound: boolean;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -108,6 +112,8 @@ export const DEFAULT_PREFS: Prefs = {
   buttonStyle: 'solid',
   corners: 'rounded',
   textSize: 'default',
+  approvalNotify: false,
+  approvalSound: false,
 };
 
 const KEY = 'vigil.prefs.v1';
@@ -137,6 +143,8 @@ export function sanitizePrefs(raw: unknown): Prefs {
     railCollapsed: flag(raw.railCollapsed, d.railCollapsed),
     railWidth: clampRailWidth(typeof raw.railWidth === 'number' ? raw.railWidth : d.railWidth),
     reduceMotion: flag(raw.reduceMotion, d.reduceMotion),
+    approvalNotify: flag(raw.approvalNotify, d.approvalNotify),
+    approvalSound: flag(raw.approvalSound, d.approvalSound),
     launchOpenTerminal: flag(raw.launchOpenTerminal, d.launchOpenTerminal),
     launchTool: text(raw.launchTool, d.launchTool),
     sessionFilters: {

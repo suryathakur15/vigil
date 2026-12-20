@@ -24,6 +24,50 @@ const (
 // DeniedMessage is what the agent is told when the user refuses a tool call.
 const DeniedMessage = "The user denied this tool call in Vigil."
 
+// Where an "always allow" rule is saved, as Claude Code names its settings files.
+const (
+	ScopeProject = "project" // the project's .claude/settings.local.json (not committed)
+	ScopeUser    = "user"    // ~/.claude/settings.json, for every project
+)
+
+// MaxRule is the longest rule a user may save.
+const MaxRule = 500
+
+// Answer is the user's decision on a waiting tool call. Rule and Scope apply to DecisionAllowAlways only: Rule is the
+// rule to save, as Claude Code writes rules ("Bash(git fetch:*)"); "" saves Claude Code's own suggestion. Scope is
+// ScopeProject (the default) or ScopeUser.
+type Answer struct {
+	Decision string `json:"decision"`
+	Rule     string `json:"rule,omitempty"`
+	Scope    string `json:"scope,omitempty"`
+}
+
+// parseRule splits "Tool" or "Tool(content)" into its parts.
+func parseRule(rule string) (tool, content string, ok bool) {
+	rule = strings.TrimSpace(rule)
+	if rule == "" || len(rule) > MaxRule || strings.ContainsAny(rule, "\n\r\x00") {
+		return "", "", false
+	}
+	open := strings.IndexByte(rule, '(')
+	if open < 0 {
+		tool = rule
+	} else {
+		if !strings.HasSuffix(rule, ")") || open == 0 {
+			return "", "", false
+		}
+		tool, content = rule[:open], strings.TrimSpace(rule[open+1:len(rule)-1])
+		if content == "" {
+			return "", "", false
+		}
+	}
+	for _, r := range tool {
+		if !(r == '_' || r == '-' || r == '.' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') {
+			return "", "", false
+		}
+	}
+	return tool, content, true
+}
+
 // Approval is a tool call waiting for the user's answer.
 type Approval struct {
 	ID          string   `json:"id"` // Claude Code's request id
@@ -114,16 +158,17 @@ func parseControl(raw []byte) (c control, ok bool) {
 }
 
 // answerLine is the control_response for a decision.
-func answerLine(p *pending, decision string) ([]byte, error) {
+func answerLine(p *pending, a Answer) ([]byte, error) {
 	var body map[string]any
-	switch decision {
+	switch a.Decision {
 	case DecisionAllow, DecisionAllowAlways:
 		body = map[string]any{"behavior": "allow", "updatedInput": p.input}
-		if decision == DecisionAllowAlways {
-			if len(p.rules) == 0 {
-				return nil, invalid("Claude Code offered no rule to save for this tool call; choose allow or deny")
+		if a.Decision == DecisionAllowAlways {
+			rules, err := savedRules(p, a)
+			if err != nil {
+				return nil, err
 			}
-			body["updatedPermissions"] = p.rules
+			body["updatedPermissions"] = rules
 		}
 	case DecisionDeny:
 		body = map[string]any{"behavior": "deny", "message": DeniedMessage}
@@ -131,6 +176,49 @@ func answerLine(p *pending, decision string) ([]byte, error) {
 		return nil, invalid("decision must be one of %s, %s, %s", DecisionAllow, DecisionAllowAlways, DecisionDeny)
 	}
 	return responseLine(p.pub.ID, body, "")
+}
+
+// savedRules is what "always allow" passes back: Claude Code's suggestion as is, or the user's edited rule.
+func savedRules(p *pending, a Answer) (any, error) {
+	dest := "localSettings"
+	switch a.Scope {
+	case "", ScopeProject:
+	case ScopeUser:
+		dest = "userSettings"
+	default:
+		return nil, invalid("scope must be %s or %s", ScopeProject, ScopeUser)
+	}
+	if strings.TrimSpace(a.Rule) == "" {
+		if len(p.rules) == 0 {
+			return nil, invalid("Claude Code offered no rule to save for this tool call; write one, or choose allow or deny")
+		}
+		if dest == "localSettings" {
+			return p.rules, nil
+		}
+		// The same rules, saved for every project instead.
+		out := make([]map[string]any, 0, len(p.rules))
+		for _, raw := range p.rules {
+			var sug map[string]any
+			if err := json.Unmarshal(raw, &sug); err != nil {
+				return nil, fmt.Errorf("prompt: suggestion: %w", err)
+			}
+			sug["destination"] = dest
+			out = append(out, sug)
+		}
+		return out, nil
+	}
+	tool, content, ok := parseRule(a.Rule)
+	if !ok {
+		return nil, invalid(`a rule looks like Bash, Bash(npm test) or Bash(git fetch:*), on one line of at most %d characters`, MaxRule)
+	}
+	if tool != p.pub.Tool {
+		return nil, invalid("the rule must be for %s, the tool being asked about", p.pub.Tool)
+	}
+	rule := map[string]any{"toolName": tool}
+	if content != "" {
+		rule["ruleContent"] = content
+	}
+	return []map[string]any{{"type": "addRules", "rules": []any{rule}, "behavior": "allow", "destination": dest}}, nil
 }
 
 // responseLine encodes a control_response: a success with body, or an error with msg.

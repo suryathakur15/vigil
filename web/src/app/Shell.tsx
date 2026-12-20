@@ -17,6 +17,7 @@ import s from './shell.module.css';
 import { useStream } from './stream';
 import { TopBar } from './TopBar';
 import { useGlobalHotkeys } from './useGlobalHotkeys';
+import { ApprovalAlerts } from './ApprovalAlerts';
 
 const NARROW = '(max-width: 900px)';
 
@@ -175,6 +176,7 @@ function ShellFrame() {
         </main>
       </div>
       <InspectorPanel narrow={narrow} />
+      <ApprovalAlerts />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutSheet open={helpOpen} onOpenChange={setHelpOpen} />
     </div>

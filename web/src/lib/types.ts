@@ -259,6 +259,12 @@ export type PromptApproval = { id: string; tool: string; input: string; descript
 
 export type PromptDecision = 'allow' | 'allow_always' | 'deny';
 
+/** Where an "always allow" rule is saved: this project's .claude/settings.local.json, or ~/.claude/settings.json. */
+export type RuleScope = 'project' | 'user';
+
+/** An answer to a waiting tool call. rule and scope apply to allow_always; no rule saves Claude Code's suggestion. */
+export type PromptAnswer = { decision: PromptDecision; rule?: string; scope?: RuleScope };
+
 export type PromptRunStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
 
 export type PromptRun = {

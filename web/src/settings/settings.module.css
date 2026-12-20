@@ -356,3 +356,8 @@
 .spacer {
   flex: 1;
 }
+.cardNote {
+  margin: 0 0 var(--gap-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

@@ -248,9 +248,17 @@ transcript. A run stops after 30 minutes. Vigil remembers the last 50 finished r
 
 ### `POST /prompt-runs/{id}/approve`
 Answers a tool call the run is waiting on. Body: `{ "request_id": string, "decision": "allow" | "allow_always" |
-"deny" }`. `allow_always` also saves Claude Code's suggested rule (`rules`) where Claude Code keeps it, usually the
-project's `.claude/settings.local.json`, so neither Vigil nor the terminal asks again. `data: PromptRun`. Errors:
-`not_found`; `conflict` (the request was already answered, withdrawn, or the run ended); `bad_request`.
+"deny", "rule"?: string, "scope"?: "project" | "user" }`. `allow_always` also saves a rule so neither Vigil nor the
+terminal asks again: without `rule`, Claude Code's own suggestion (`rules`); with one, that rule, written the way
+Claude Code writes rules (`Bash`, `Bash(npm test)`, `Bash(git fetch:*)`), for the tool being asked about, on one line
+of at most 500 characters. `scope` picks where it is saved: `project` (default, the project's
+`.claude/settings.local.json`) or `user` (`~/.claude/settings.json`, every project). `data: PromptRun`. Errors:
+`not_found`; `conflict` (the request was already answered, withdrawn, or the run ended); `bad_request` (unknown
+decision or scope, or a rule that is malformed or for another tool).
+
+### `GET /prompt-runs`
+Every run Vigil remembers, newest first, without events: the page uses it to find runs waiting for an approval in
+any session. `data: PromptRun[]`
 
 ### `GET /sessions/{id}/prompt-runs`
 The runs Vigil remembers for a session, newest first, without events. `data: PromptRun[]`

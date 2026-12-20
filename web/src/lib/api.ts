@@ -250,8 +250,11 @@ export const api = {
 
   promptRun: (id: string, s?: AbortSignal) => get(`/prompt-runs/${encodeURIComponent(id)}`, d.promptRun, s),
 
-  answerPromptRun: async (id: string, requestId: string, decision: T.PromptDecision): Promise<T.PromptRun> => {
-    const e = await request('POST', `/prompt-runs/${encodeURIComponent(id)}/approve`, { request_id: requestId, decision });
+  /** Every run the daemon remembers, newest first, without events. */
+  allPromptRuns: (s?: AbortSignal) => get('/prompt-runs', arr(d.promptRun, 'prompt runs'), s),
+
+  answerPromptRun: async (id: string, requestId: string, answer: T.PromptAnswer): Promise<T.PromptRun> => {
+    const e = await request('POST', `/prompt-runs/${encodeURIComponent(id)}/approve`, { request_id: requestId, ...answer });
     return decodeWith(d.promptRun, e.data);
   },
   cancelPromptRun: async (id: string): Promise<T.PromptRun> => {

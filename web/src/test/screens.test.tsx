@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setTransport } from '../lib/api';
+import { api, setTransport } from '../lib/api';
 import { mockFetch, resetMachine } from '../mock';
-import { MARATHON_ID, ORCHESTRATOR_ID, resetStore } from '../mock/sessions';
+import { getStore, MARATHON_ID, ORCHESTRATOR_ID, resetStore } from '../mock/sessions';
 import { clearTranscripts } from '../mock/transcript';
 import { failingTransport, renderRoute } from './render';
 
@@ -245,6 +245,22 @@ describe('screens render against the mock API', () => {
       .queryAllByText(/\$\d/)
       .filter((e) => !e.closest('[hidden]'))
       .map((e) => e.textContent ?? '');
+
+  it('a run waiting for approval is announced on every screen, and can be answered there', async () => {
+    const user = userEvent.setup();
+    const target = getStore()
+      .all()
+      .find((x) => x.source === 'claudecode' && x.relation === '' && Date.now() - x.last_at > 2 * 60_000);
+    if (!target) throw new Error('no idle Claude Code session');
+    await api.sendPrompt(target.id, { prompt: 'check it', permission_mode: 'default', force: false, model: '', effort: '', budget_usd: 0, images: [] });
+    renderRoute('/sessions');
+    const card = await screen.findByRole('group', { name: /^Approval needed: Bash in / }, { timeout: 4000 });
+    expect(within(card).getByText('pnpm test')).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toMatch(/^\(1\) /));
+    await user.click(within(card).getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: /^Approval needed/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(document.title).not.toMatch(/^\(\d+\) /));
+  });
 
   it('Settings can hide costs everywhere: the views are removed, not shown as $0', async () => {
     const user = userEvent.setup();

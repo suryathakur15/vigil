@@ -70,10 +70,10 @@ export default function SessionDetail() {
       onStop: (runId) =>
         cancel.mutate(runId, { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(`Could not stop the run: ${errorMessage(err)}`) }),
       answering: answer.isPending ? (answer.variables?.requestId ?? null) : null,
-      onAnswer: (runId, requestId, decision) => {
+      onAnswer: (runId, requestId, a) => {
         setRunError(null);
         answer.mutate(
-          { runId, requestId, decision },
+          { runId, requestId, answer: a },
           { onSuccess: (r) => adopt(r), onError: (err: unknown) => setRunError(`Could not answer: ${errorMessage(err)}`) },
         );
       },

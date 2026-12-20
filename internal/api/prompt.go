@@ -18,7 +18,9 @@ type Prompter interface {
 	ForSession(sessionID string) []prompt.Run
 	Cancel(id string) error
 	// Answer gives the user's decision on a tool call the run is waiting on.
-	Answer(runID, requestID, decision string) error
+	Answer(runID, requestID string, a prompt.Answer) error
+	// List returns every remembered run, newest first, without events.
+	List() []prompt.Run
 }
 
 // PromptEvent is the stream event name for prompt run updates.
@@ -74,6 +76,15 @@ func (s *Server) sessionPromptRuns(r *http.Request) (any, *meta, error) {
 	return s.Prompter.ForSession(r.PathValue("id")), nil, nil
 }
 
+// listPromptRuns returns every run Vigil remembers, newest first, without events: the page uses it to find runs that
+// are waiting for an approval, whichever session they are in.
+func (s *Server) listPromptRuns(*http.Request) (any, *meta, error) {
+	if s.Prompter == nil {
+		return []prompt.Run{}, nil, nil
+	}
+	return s.Prompter.List(), nil, nil
+}
+
 func (s *Server) getPromptRun(r *http.Request) (any, *meta, error) {
 	if s.Prompter == nil {
 		return nil, nil, errNotFound("no such prompt run")
@@ -100,21 +111,21 @@ func (s *Server) cancelPromptRun(r *http.Request) (any, *meta, error) {
 }
 
 // answerPromptRun answers a tool call the agent asked approval for: {"request_id", "decision": "allow" |
-// "allow_always" | "deny"}. Like every write it needs the token and the write header.
+// "allow_always" | "deny", "rule"?, "scope"?}. Like every write it needs the token and the write header.
 func (s *Server) answerPromptRun(r *http.Request) (any, *meta, error) {
 	if s.Prompter == nil {
 		return nil, nil, errNotFound("no such prompt run")
 	}
 	var body struct {
 		RequestID string `json:"request_id"`
-		Decision  string `json:"decision"`
+		prompt.Answer
 	}
 	dec := json.NewDecoder(io.LimitReader(r.Body, 4<<10))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&body); err != nil || body.RequestID == "" {
-		return nil, nil, errBadRequest(`body must be {"request_id", "decision": "allow" | "allow_always" | "deny"}`)
+		return nil, nil, errBadRequest(`body must be {"request_id", "decision": "allow" | "allow_always" | "deny", "rule"?, "scope"?: "project" | "user"}`)
 	}
-	if err := s.Prompter.Answer(r.PathValue("id"), body.RequestID, body.Decision); err != nil {
+	if err := s.Prompter.Answer(r.PathValue("id"), body.RequestID, body.Answer); err != nil {
 		return nil, nil, promptError(err)
 	}
 	run, err := s.Prompter.Get(r.PathValue("id"))

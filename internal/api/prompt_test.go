@@ -42,7 +42,12 @@ func (f *fakePrompter) ForSession(id string) []prompt.Run {
 	return []prompt.Run{{ID: "r1", SessionID: id}}
 }
 
-func (f *fakePrompter) Answer(runID, requestID, decision string) error {
+func (f *fakePrompter) List() []prompt.Run {
+	return []prompt.Run{{ID: "r1", SessionID: "claudecode:S1", Status: prompt.StatusRunning, Approvals: []prompt.Approval{{ID: "q1", Tool: "Bash"}}}}
+}
+
+func (f *fakePrompter) Answer(runID, requestID string, a prompt.Answer) error {
+	decision := a.Decision
 	switch {
 	case runID != "r1":
 		return prompt.ErrNoRun
@@ -51,7 +56,7 @@ func (f *fakePrompter) Answer(runID, requestID, decision string) error {
 	case decision != prompt.DecisionAllow:
 		return fmt.Errorf("%w: decision must be one of allow, allow_always, deny", prompt.ErrInvalid)
 	}
-	f.answers = append(f.answers, requestID+"="+decision)
+	f.answers = append(f.answers, requestID+"="+decision+a.Rule+a.Scope)
 	return nil
 }
 
@@ -123,9 +128,13 @@ func TestSendPrompt(t *testing.T) {
 	if res = r.do(http.MethodPost, "/api/v1/prompt-runs/r1/cancel", "", nil); res.status != 200 {
 		t.Fatalf("cancel: %d", res.status)
 	}
-	if res = r.do(http.MethodPost, "/api/v1/prompt-runs/r1/approve", `{"request_id":"q1","decision":"allow"}`, nil); res.status != 200 ||
-		strings.Join(r.prompter.answers, ",") != "q1=allow" {
+	if res = r.do(http.MethodPost, "/api/v1/prompt-runs/r1/approve", `{"request_id":"q1","decision":"allow","rule":"Bash(x:*)","scope":"user"}`, nil); res.status != 200 ||
+		strings.Join(r.prompter.answers, ",") != "q1=allowBash(x:*)user" {
 		t.Fatalf("approve: %d %v", res.status, r.prompter.answers)
+	}
+	var all []prompt.Run
+	if err := json.Unmarshal(r.get("/api/v1/prompt-runs").Data, &all); err != nil || len(all) != 1 || len(all[0].Approvals) != 1 {
+		t.Fatalf("all runs: %v %v", all, err)
 	}
 	var runs []prompt.Run
 	if err := json.Unmarshal(r.get(path+"/prompt-runs").Data, &runs); err != nil || len(runs) != 1 {

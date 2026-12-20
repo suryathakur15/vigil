@@ -1,0 +1,106 @@
+.stack {
+  position: fixed;
+  right: var(--gap-4, 16px);
+  bottom: var(--gap-4, 16px);
+  z-index: 90;
+  display: grid;
+  gap: var(--gap-2);
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.stack:empty {
+  display: none;
+}
+.card {
+  pointer-events: auto;
+  display: grid;
+  gap: 6px;
+  padding: var(--gap-3);
+  border-radius: var(--r-card);
+  border: 1px solid color-mix(in oklch, var(--warn, var(--accent)) 45%, var(--stroke));
+  /* Solid: it floats over whatever screen is open, and must stay readable on top of it. */
+  background: color-mix(in oklch, var(--bg-1) 97%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.35);
+  animation: rise 220ms ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+:global([data-motion='reduce']) .card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.icon {
+  color: var(--warn, var(--accent-text));
+  flex: none;
+}
+.what {
+  flex: 1;
+  font-size: var(--fs-base);
+}
+.where {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.where:hover {
+  color: var(--text-1);
+  text-decoration: underline;
+}
+.project {
+  color: var(--text-3);
+}
+.target {
+  font-size: var(--fs-sm);
+  padding: 4px 8px;
+  border-radius: var(--r-control);
+  background: color-mix(in oklch, var(--bg-0) 60%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.open {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--accent-text);
+  text-decoration: none;
+}
+.open:hover {
+  text-decoration: underline;
+}
+.error {
+  margin: 0;
+  color: var(--err);
+  font-size: var(--fs-sm);
+}
+.more {
+  pointer-events: auto;
+  justify-self: end;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}

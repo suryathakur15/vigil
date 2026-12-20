@@ -589,3 +589,34 @@
 .linkButton:hover {
   text-decoration: underline;
 }
+
+.ruleEditor {
+  display: grid;
+  gap: var(--gap-2);
+  margin-top: var(--gap-1);
+  padding: var(--gap-3);
+  border-radius: var(--r-control);
+  background: color-mix(in oklch, var(--bg-0) 55%, transparent);
+  border: 1px solid var(--stroke);
+}
+.ruleLabel {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.ruleChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ruleScope {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.ruleError {
+  margin: 0;
+  color: var(--err);
+  font-size: var(--fs-sm);
+}

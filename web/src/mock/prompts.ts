@@ -9,6 +9,7 @@ import type { Message, Part, Session } from '../lib/types';
 import { getStore } from './sessions';
 import { broadcast } from './stream';
 import { appendMessages } from './transcript';
+import { ruleProblem } from '../lib/rules';
 
 type Reply = { status: number; data: unknown; error?: { code: string; message: string } };
 type MockEvent = { seq: number; at: number; kind: string; text: string; tool: string; is_error: boolean };
@@ -150,9 +151,14 @@ function answer(r: MockRun, body: unknown): Reply {
   if (decision !== 'allow' && decision !== 'allow_always' && decision !== 'deny') return fail(400, 'bad_request', 'decision must be one of allow, allow_always, deny');
   const a = r.approvals.find((x) => x.id === b.request_id);
   if (!a || r.status !== 'running') return fail(409, 'conflict', 'that request is no longer waiting for an answer');
+  const rule = typeof b.rule === 'string' ? b.rule.trim() : '';
+  const problem = decision === 'allow_always' && rule !== '' ? ruleProblem(rule, a.tool) : null;
+  if (problem) return fail(400, 'bad_request', problem);
+  if (b.scope !== undefined && b.scope !== 'project' && b.scope !== 'user') return fail(400, 'bad_request', 'scope must be project or user');
   r.approvals = r.approvals.filter((x) => x !== a);
   const q = queues.get(r.id);
-  publish(r, emit(r, { kind: 'status', text: `${decision === 'deny' ? 'denied' : decision === 'allow' ? 'allowed' : 'always allowed'}: ${a.tool}`, tool: a.tool, is_error: decision === 'deny' }));
+  const saved = decision === 'allow_always' && rule !== '' ? ` (saved ${rule})` : '';
+  publish(r, emit(r, { kind: 'status', text: `${decision === 'deny' ? 'denied' : decision === 'allow' ? 'allowed' : 'always allowed'}: ${a.tool}${saved}`, tool: a.tool, is_error: decision === 'deny' }));
   if (q && decision === 'deny') {
     q.steps.shift(); // the tool call does not happen
     r.denied = [...r.denied, a.tool];
@@ -183,6 +189,10 @@ export function sendPrompt(s: Session, body: unknown, live: boolean): Reply {
   publish(r, null);
   play(r, prompt.includes('fail'), prompt.includes('slow'));
   return ok(summary(r));
+}
+
+export function allRuns(): Reply {
+  return ok(runs.map(summary).reverse());
 }
 
 export function sessionRuns(sessionId: string): Reply {

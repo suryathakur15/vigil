@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { api } from './api';
 import { invalidateCosts } from './sse';
-import type { Fact, LaunchRequest, Message, Page, PriceEntry, PromptDecision, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
+import type { Fact, LaunchRequest, Message, Page, PriceEntry, PromptAnswer, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
 
 export const LIVE_WINDOW_MS = 5 * 60_000;
 export const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -209,6 +209,9 @@ export function useLaunch() {
 export const usePromptRuns = (sessionId: string, enabled: boolean) =>
   useQuery({ queryKey: ['prompt-runs', sessionId], queryFn: ({ signal }) => api.promptRuns(sessionId, signal), enabled, staleTime: 5_000 });
 
+/** Every remembered run, for approval alerts on any screen. */
+export const useAllPromptRuns = () => useQuery({ queryKey: ['prompt-runs', '*all'], queryFn: ({ signal }) => api.allPromptRuns(signal), staleTime: 5_000 });
+
 /** One run with its events. */
 export const usePromptRunDetail = (id: string | null) =>
   useQuery({ queryKey: ['prompt-run', id], queryFn: ({ signal }) => api.promptRun(id ?? '', signal), enabled: id !== null, staleTime: Infinity });
@@ -219,7 +222,7 @@ export function useSendPrompt(sessionId: string) {
 
 export function useAnswerPrompt() {
   return useMutation({
-    mutationFn: (v: { runId: string; requestId: string; decision: PromptDecision }) => api.answerPromptRun(v.runId, v.requestId, v.decision),
+    mutationFn: (v: { runId: string; requestId: string; answer: PromptAnswer }) => api.answerPromptRun(v.runId, v.requestId, v.answer),
     retry: false,
   });
 }

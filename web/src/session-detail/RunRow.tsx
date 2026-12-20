@@ -1,12 +1,13 @@
-import { useShowCost } from '../app/prefs';
-import { Check, CheckCheck, CircleStop, ImageIcon, ListTree, ShieldQuestion, TriangleAlert, X } from 'lucide-react';
-import { createContext, useContext, useState } from 'react';
+import { Check, CheckCheck, CircleStop, ImageIcon, ListTree, Pencil, ShieldQuestion, TriangleAlert, X } from 'lucide-react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { useInspector } from '../app/inspector';
+import { useShowCost } from '../app/prefs';
 import { duration, modelLabel } from '../lib/format';
 import { summarizeToolCall } from '../lib/toolSummary';
-import type { PromptApproval, PromptDecision, PromptEvent, PromptRun } from '../lib/types';
+import { ruleProblem, ruleSuggestions } from '../lib/rules';
+import type { PromptAnswer, PromptApproval, PromptDecision, PromptEvent, PromptRun, RuleScope } from '../lib/types';
 import { useNow } from '../lib/useNow';
-import { Badge, Button } from '../ui/controls';
+import { Badge, Button, Chip, Segmented, TextInput } from '../ui/controls';
 import { activity, deniedSummary, modeLabel } from './liveTurn';
 import s from './prompt.module.css';
 import { eventLabel, isRunning, statusLabel, statusTone } from './promptRun';
@@ -15,7 +16,7 @@ import { eventLabel, isRunning, statusLabel, statusTone } from './promptRun';
 export type RunControls = {
   onStop: (runId: string) => void;
   stopping: boolean;
-  onAnswer: (runId: string, requestId: string, decision: PromptDecision) => void;
+  onAnswer: (runId: string, requestId: string, answer: PromptAnswer) => void;
   /** The request being answered right now, if any. */
   answering: string | null;
   /** Hides a finished run's line; the turn itself stays in the transcript. */
@@ -41,15 +42,38 @@ function prettyInput(input: string): string {
  * A tool call the agent is waiting on, put to the user as Claude Code does in a terminal. "Always allow" saves Claude
  * Code's suggested rule in the project's settings, so neither Vigil nor the terminal asks again.
  */
+/**
+ * Rule drafts by approval id. The timeline only renders rows near the screen, so a card scrolled away and back is a
+ * new component; the draft outlives it.
+ */
+type Draft = { editing: boolean; rule: string; scope: RuleScope };
+const drafts = new Map<string, Draft>();
+
+function useDraft(id: string, initial: () => Draft): [Draft, (d: Partial<Draft>) => void] {
+  const [d, setD] = useState<Draft>(() => drafts.get(id) ?? initial());
+  const set = (patch: Partial<Draft>) =>
+    setD((cur) => {
+      const next = { ...cur, ...patch };
+      drafts.set(id, next);
+      return next;
+    });
+  return [d, set];
+}
+
 function ApprovalCard({ run, a, more }: { run: PromptRun; a: PromptApproval; more: number }) {
   const { onAnswer, answering } = useContext(RunControlsContext);
   const [full, setFull] = useState(false);
+  const suggestions = useMemo(() => ruleSuggestions(a), [a]);
+  const [draft, setDraft] = useDraft(a.id, () => ({ editing: false, rule: suggestions[0] ?? a.tool, scope: 'project' }));
+  const editing = draft.editing;
+  const setEditing = (on: boolean) => setDraft({ editing: on });
   const sum = summarizeToolCall(a.tool, a.input);
   const target = sum.input && sum.summary ? sum.summary : '';
   const busy = answering === a.id;
   const answer = (decision: PromptDecision) => (e: React.MouseEvent) => {
     e.stopPropagation();
-    onAnswer(run.id, a.id, decision);
+    drafts.delete(a.id);
+    onAnswer(run.id, a.id, { decision });
   };
   return (
     <div className={s.approval} role="group" aria-label={`Approval needed: ${a.tool}`}>
@@ -80,17 +104,144 @@ function ApprovalCard({ run, a, more }: { run: PromptRun; a: PromptApproval; mor
           </button>
         )
       )}
-      <div className={s.approvalActions}>
-        <Button size="sm" variant="primary" icon={<Check size={14} />} loading={busy} disabled={answering !== null} onClick={answer('allow')}>
-          Allow
-        </Button>
-        {a.rules.length > 0 && (
-          <Button size="sm" icon={<CheckCheck size={14} />} disabled={answering !== null} onClick={answer('allow_always')} title="Saved in this project's .claude/settings.local.json; Claude Code will not ask again">
-            Always allow <span className="mono">{a.rules.join(', ')}</span>
+      {editing ? (
+        <RuleEditor
+          a={a}
+          suggestions={suggestions}
+          draft={draft}
+          onChange={setDraft}
+          busy={busy}
+          disabled={answering !== null}
+          onCancel={() => setEditing(false)}
+          onSave={() => {
+            drafts.delete(a.id);
+            onAnswer(run.id, a.id, { decision: 'allow_always', rule: draft.rule.trim(), scope: draft.scope });
+          }}
+        />
+      ) : (
+        <div className={s.approvalActions}>
+          <Button size="sm" variant="primary" icon={<Check size={14} />} loading={busy} disabled={answering !== null} onClick={answer('allow')}>
+            Allow
           </Button>
-        )}
-        <Button size="sm" variant="ghost" icon={<X size={14} />} disabled={answering !== null} onClick={answer('deny')}>
-          Deny
+          {a.rules.length > 0 && (
+            <Button size="sm" icon={<CheckCheck size={14} />} disabled={answering !== null} onClick={answer('allow_always')} title="Saved in this project's .claude/settings.local.json; Claude Code will not ask again">
+              Always allow <span className="mono">{a.rules.join(', ')}</span>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Pencil size={13} />}
+            disabled={answering !== null}
+            onClick={(e) => {
+              e.stopPropagation();
+              setEditing(true);
+            }}
+          >
+            {a.rules.length > 0 ? 'Edit rule' : 'Always allow…'}
+          </Button>
+          <Button size="sm" variant="ghost" icon={<X size={14} />} disabled={answering !== null} onClick={answer('deny')}>
+            Deny
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Write the "always allow" rule to save, and where, before allowing the call. */
+type RuleEditorProps = {
+  a: PromptApproval;
+  suggestions: string[];
+  draft: Draft;
+  onChange: (d: Partial<Draft>) => void;
+  busy: boolean;
+  disabled: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+};
+
+function RuleEditor({ a, suggestions, draft, onChange, busy, disabled, onSave, onCancel }: RuleEditorProps) {
+  const { rule, scope } = draft;
+  const setRule = (r: string) => onChange({ rule: r });
+  const [tried, setTried] = useState(false);
+  const problem = ruleProblem(rule, a.tool);
+  const save = () => {
+    setTried(true);
+    if (!problem) onSave();
+  };
+  return (
+    <div
+      className={s.ruleEditor}
+      role="group"
+      aria-label="Always allow rule"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel();
+      }}
+    >
+      <label className={s.ruleLabel}>
+        <span>Rule to save</span>
+        <TextInput
+          className="mono"
+          value={rule}
+          autoFocus
+          spellCheck={false}
+          aria-invalid={tried && problem !== null}
+          onChange={(e) => setRule(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              save();
+            }
+          }}
+        />
+      </label>
+      {suggestions.length > 1 && (
+        <div className={s.ruleChips} aria-label="Suggested rules">
+          {suggestions.map((r) => (
+            <Chip key={r} selected={r === rule.trim()} onClick={() => setRule(r)}>
+              <span className="mono">{r}</span>
+            </Chip>
+          ))}
+        </div>
+      )}
+      <div className={s.ruleScope}>
+        <span className={s.meta}>Save for</span>
+        <Segmented
+          size="sm"
+          label="Save the rule for"
+          value={scope}
+          onChange={(v) => onChange({ scope: v })}
+          options={[
+            { value: 'project', label: 'This project' },
+            { value: 'user', label: 'All projects' },
+          ]}
+        />
+      </div>
+      <p className={s.meta}>
+        {scope === 'project' ? (
+          <>
+            Saved in this project&apos;s <span className="mono">.claude/settings.local.json</span>, which is not committed.
+          </>
+        ) : (
+          <>
+            Saved in <span className="mono">~/.claude/settings.json</span>: Claude Code stops asking in every project.
+          </>
+        )}{' '}
+        <span className="mono">:*</span> matches any arguments.
+      </p>
+      {tried && problem && (
+        <p className={s.ruleError} role="alert">
+          {problem}
+        </p>
+      )}
+      <div className={s.approvalActions}>
+        <Button size="sm" variant="primary" icon={<CheckCheck size={14} />} loading={busy} disabled={disabled} onClick={save}>
+          Save rule and allow
+        </Button>
+        <Button size="sm" variant="ghost" disabled={disabled} onClick={onCancel}>
+          Back
         </Button>
       </div>
     </div>

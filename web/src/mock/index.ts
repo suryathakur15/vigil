@@ -8,7 +8,7 @@ import * as an from './analytics';
 import { MOCK_HOME, MOCK_TOKEN, MOCK_VERSION, mockModels } from './catalog';
 import { MOCK_PRICES_PATH, bundledPrices, getOverrides, parsePriceBody, priceFor, setOverrides } from './prices';
 import { VAULT_STRIDE, getStore } from './sessions';
-import { runRoutes, sendPrompt, sessionRuns } from './prompts';
+import { allRuns, runRoutes, sendPrompt, sessionRuns } from './prompts';
 import { broadcast } from './stream';
 import { clearTranscripts, rawFor, transcript } from './transcript';
 const DELAY_MS = import.meta.env.MODE === 'test' ? 0 : 140;
@@ -267,6 +267,7 @@ function route(method: string, path: string, q: URLSearchParams, body: unknown):
       // Models are "seen in history": a brand-new archive has seen none.
       return ok(all.length === 0 ? [] : mockModels().map((m) => ({ ...m, priced: priceFor(m.id) !== null })));
     case 'prompt-runs':
+      if (seg.length === 1 && method === 'GET') return allRuns();
       return runRoutes(method, seg.slice(1), body);
     case 'launch':
       return seg[1] === 'tools' ? ok(LAUNCH_TOOLS) : launch(method, body);

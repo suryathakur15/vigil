@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Approval alerts**: when a run sent from Vigil waits for your answer, the tab title shows the count ("(1) …") and a
+  card with Allow, Deny and Open appears on every screen, not only on the session page. Optional, in Settings →
+  Appearance → Approval alerts: a desktop notification while Vigil is in a background tab, and a short chime. Both
+  are off by default; nothing leaves your machine.
+- **Editable "always allow" rules**: Edit rule on an approval lets you change what is saved, for example
+  `Bash(git fetch:*)` instead of one exact command, with suggestions from narrow to the whole tool, and save it for
+  this project (`.claude/settings.local.json`) or all projects (`~/.claude/settings.json`). The daemon checks the rule
+  is well formed and for the tool being asked about.
+- API: `POST /prompt-runs/{id}/approve` takes `rule` and `scope`; new `GET /prompt-runs` lists every remembered run.
+
 ## 1.0.3 — 2026-12-20
 
 - **Hide costs everywhere**: Settings → Appearance → What to show → Show costs. Off removes every cost and spend view

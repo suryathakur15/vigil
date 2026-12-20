@@ -446,13 +446,17 @@ func (r *Runner) Get(id string) (Run, error) {
 	return r.snapshot(x, true), nil
 }
 
-// ForSession lists a session's remembered runs, newest first, without events.
+// List returns every remembered run, newest first, without events. The page uses it on load to find runs that are
+// waiting for an approval.
+func (r *Runner) List() []Run { return r.ForSession("") }
+
+// ForSession lists a session's remembered runs ("" for every session), newest first, without events.
 func (r *Runner) ForSession(sessionID string) []Run {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := []Run{}
 	for _, x := range r.runs {
-		if x.pub.SessionID == sessionID {
+		if sessionID == "" || x.pub.SessionID == sessionID {
 			out = append(out, r.snapshot(x, false))
 		}
 	}
@@ -542,7 +546,7 @@ func (r *Runner) dropPending(x *run, id string) *pending {
 
 // Answer gives the user's decision on a waiting tool call: allow, allow_always (allow, and save Claude Code's
 // suggested rule so it is not asked again) or deny.
-func (r *Runner) Answer(runID, requestID, decision string) error {
+func (r *Runner) Answer(runID, requestID string, a Answer) error {
 	r.mu.Lock()
 	x, ok := r.runs[runID]
 	var p *pending
@@ -557,7 +561,7 @@ func (r *Runner) Answer(runID, requestID, decision string) error {
 	if !running || p == nil {
 		return conflict("that request is no longer waiting for an answer")
 	}
-	line, err := answerLine(p, decision)
+	line, err := answerLine(p, a)
 	if err != nil {
 		return err
 	}
@@ -567,8 +571,11 @@ func (r *Runner) Answer(runID, requestID, decision string) error {
 	if err := r.write(x, line); err != nil {
 		return conflict("the agent is no longer waiting: %v", err)
 	}
-	verb := map[string]string{DecisionAllow: "allowed", DecisionAllowAlways: "always allowed", DecisionDeny: "denied"}[decision]
-	r.addEvent(x, Event{Kind: KindStatus, Tool: p.pub.Tool, Text: verb + ": " + p.pub.Tool, IsError: decision == DecisionDeny})
+	text := map[string]string{DecisionAllow: "allowed", DecisionAllowAlways: "always allowed", DecisionDeny: "denied"}[a.Decision] + ": " + p.pub.Tool
+	if a.Decision == DecisionAllowAlways && strings.TrimSpace(a.Rule) != "" {
+		text += " (saved " + strings.TrimSpace(a.Rule) + ")"
+	}
+	r.addEvent(x, Event{Kind: KindStatus, Tool: p.pub.Tool, Text: text, IsError: a.Decision == DecisionDeny})
 	return nil
 }
 

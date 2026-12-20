@@ -183,6 +183,47 @@ describe('Prompt panel', () => {
     expect(JSON.parse(String((answers[0] as [string, RequestInit])[1].body))).toMatchObject({ decision: 'allow_always' });
   });
 
+  it('saves an edited always-allow rule, for all projects if chosen', async () => {
+    const { user, calls } = await open(pick(false));
+    await user.click(screen.getByRole('radio', { name: 'Ask' }));
+    await user.type(screen.getByRole('textbox', { name: 'Prompt for this session' }), 'test it{Enter}');
+    let card: HTMLElement | null = null;
+    await waitFor(async () => {
+      await toEnd();
+      card = screen.getByRole('group', { name: 'Approval needed: Bash' });
+    });
+    if (!card) throw new Error('no approval card');
+    await user.click(within(card).getByRole('button', { name: 'Edit rule' }));
+    // The timeline renders only rows near the screen; find the editor again after each step, as a reader at the bottom.
+    const editor = async (): Promise<HTMLElement> => {
+      let el: HTMLElement | null = null;
+      await waitFor(async () => {
+        await toEnd();
+        el = screen.getByRole('group', { name: 'Always allow rule' });
+      });
+      if (!el) throw new Error('no rule editor');
+      return el;
+    };
+    const field = async () => within(await editor()).getByRole('textbox');
+    expect(await field()).toHaveValue('Bash(pnpm test)');
+
+    await user.clear(await field());
+    await user.type(await field(), 'Write(src/**)');
+    await user.click(within(await editor()).getByRole('button', { name: 'Save rule and allow' }));
+    expect(within(await editor()).getByRole('alert')).toHaveTextContent('The rule must be for Bash');
+
+    await user.click(within(await editor()).getByRole('button', { name: 'Bash(pnpm:*)' }));
+    expect(await field()).toHaveValue('Bash(pnpm:*)');
+    await user.click(within(await editor()).getByRole('radio', { name: 'All projects' }));
+    expect(within(await editor()).getByText('~/.claude/settings.json')).toBeInTheDocument();
+    await user.click(within(await editor()).getByRole('button', { name: 'Save rule and allow' }));
+
+    await waitFor(async () => expect(within(await runRow()).getByText('Done')).toBeInTheDocument());
+    const answers = calls.mock.calls.filter((c) => String(c[0]).endsWith('/approve'));
+    expect(answers).toHaveLength(1);
+    expect(JSON.parse(String((answers[0] as [string, RequestInit])[1].body))).toMatchObject({ decision: 'allow_always', rule: 'Bash(pnpm:*)', scope: 'user' });
+  });
+
   it('reports a denied tool call in the run summary', async () => {
     const { user } = await open(pick(false));
     await user.click(screen.getByRole('radio', { name: 'Ask' }));
