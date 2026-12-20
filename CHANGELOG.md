@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 — 2026-12-20
 
 - **Approval alerts**: when a run sent from Vigil waits for your answer, the tab title shows the count ("(1) …") and a
   card with Allow, Deny and Open appears on every screen, not only on the session page. Optional, in Settings →
