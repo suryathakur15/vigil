@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleCheck, CircleX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -104,6 +105,7 @@ const sessionsFor = (path: string, days: PeriodDays): string => `/sessions?proje
 
 /** Where the work happened: projects by messages in the period. A row opens that project's sessions. */
 export function ProjectsCard({ days, query }: { days: PeriodDays; query: QueryLike<BreakdownRow[]> }) {
+  const showCost = useShowCost();
   return (
     <Card title="Most active projects" subtitle="By messages" actions={<SeeAll to="/projects">All projects</SeeAll>}>
       <QueryBoundary
@@ -123,7 +125,10 @@ export function ProjectsCard({ days, query }: { days: PeriodDays; query: QueryLi
               value: r.messages,
               valueLabel: compact(r.messages),
               // Work can be recorded in a folder a session later left; such a row has no sessions to open.
-              detail: r.sessions > 0 ? `${counted(r.sessions, 'session')} · ${cost(r.cost_micros)}` : `${cost(r.cost_micros)} · sessions moved on`,
+              detail:
+                r.sessions > 0
+                  ? `${counted(r.sessions, 'session')}${showCost ? ` · ${cost(r.cost_micros)}` : ''}`
+                  : `${showCost ? `${cost(r.cost_micros)} · ` : ''}sessions moved on`,
               title: r.sessions > 0 ? shortPath(r.key) : `${shortPath(r.key)}: the sessions that worked here now end in another folder`,
               to: r.sessions > 0 ? sessionsFor(r.key, days) : undefined,
             }))}

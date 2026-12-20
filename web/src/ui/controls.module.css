@@ -402,3 +402,29 @@
   border-radius: 2px;
   background: var(--accent);
 }
+
+/* Button style from Settings: how primary actions are filled. "solid" is the default above. */
+:global([data-buttons='gradient']) .primary {
+  background: linear-gradient(135deg, var(--accent-fill), oklch(60% 0.2 calc(var(--accent-h) + 55)));
+  border-color: transparent;
+}
+:global([data-buttons='gradient']) .primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent-fill-hover), oklch(64% 0.2 calc(var(--accent-h) + 55)));
+}
+:global([data-buttons='soft']) .primary {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+:global([data-buttons='soft']) .primary:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--accent) 28%, transparent);
+}
+:global([data-buttons='outline']) .primary {
+  background: transparent;
+  color: var(--accent-text);
+  border-color: color-mix(in oklch, var(--accent) 70%, transparent);
+  box-shadow: none;
+}
+:global([data-buttons='outline']) .primary:hover:not(:disabled) {
+  background: var(--accent-softer);
+}

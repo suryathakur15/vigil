@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { ArrowUpRight, Bot, ChevronRight } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -150,6 +151,7 @@ export const SubagentCard = memo(function SubagentCard({ item, open, onToggle, o
   const title = c.title || 'Untitled subagent';
   const tokenCount = c.tokens_in + c.tokens_out;
   const price = costOrNoPrice(c.cost_micros, tokenCount + c.cache_read + c.cache_write);
+  const showCost = useShowCost();
   return (
     <div className={s.sub} data-open={open} data-error={c.errors > 0}>
       <div className={s.subHead}>
@@ -166,7 +168,7 @@ export const SubagentCard = memo(function SubagentCard({ item, open, onToggle, o
             <span>{exact(c.message_count)} msgs</span>
             <span>{duration(Math.max(0, c.last_at - c.started_at))}</span>
             <span>{compact(tokenCount)} tok</span>
-            <span data-noprice={price === 'no price' || undefined}>{price}</span>
+            {showCost && <span data-noprice={price === 'no price' || undefined}>{price}</span>}
             {isLive(c) && <span className={s.subLive}>live</span>}
           </span>
         </button>

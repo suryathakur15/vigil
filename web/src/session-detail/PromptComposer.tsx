@@ -68,8 +68,8 @@ export function PromptComposer({ disabled, sending, onSend, clearSignal }: Props
   const cap = parseBudget(budget);
   const problem = promptProblem(text) ?? (cap === null ? 'The spending cap must be between $0.01 and $1000.' : null);
   const canSend = !disabled && !sending && problem === null;
-  const summary = optionsSummary(prefs.promptModel, prefs.promptEffort, cap);
-  const customised = prefs.promptModel !== '' || prefs.promptEffort !== '' || (cap ?? 0) > 0;
+  const summary = optionsSummary(prefs.promptModel, prefs.promptEffort, prefs.showCost ? cap : 0);
+  const customised = prefs.promptModel !== '' || prefs.promptEffort !== '' || (prefs.showCost && (cap ?? 0) > 0);
 
   const addFiles = (files: File[]): void => {
     if (files.length === 0) return;
@@ -87,7 +87,7 @@ export function PromptComposer({ disabled, sending, onSend, clearSignal }: Props
       permission_mode: prefs.promptMode,
       model: prefs.promptModel,
       effort: prefs.promptEffort,
-      budget_usd: cap ?? 0,
+      budget_usd: prefs.showCost ? (cap ?? 0) : 0,
       images: attachments.map(({ media_type, data }) => ({ media_type, data })),
     });
   };
@@ -200,6 +200,7 @@ export function PromptComposer({ disabled, sending, onSend, clearSignal }: Props
               <span className={s.fieldLabel}>Effort</span>
               <Select label="Effort" allLabel="Session effort" value={prefs.promptEffort} onChange={(v) => update({ promptEffort: v })} options={EFFORT_OPTIONS} />
             </div>
+            {prefs.showCost && (
             <div className={s.field}>
               <label className={s.fieldLabel} htmlFor={capId}>
                 Spending cap
@@ -216,6 +217,7 @@ export function PromptComposer({ disabled, sending, onSend, clearSignal }: Props
               />
               <span className={s.fieldHint}>The turn stops once it has spent this much, in dollars.</span>
             </div>
+            )}
           </div>
         </Popover>
         <span className={s.spacer} />

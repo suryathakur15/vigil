@@ -10,6 +10,17 @@ export type GroupBy = 'day' | 'project' | 'none';
 /** Session page header: collapsed by default with a button to expand; auto shrinks it while reading. */
 export type HeaderMode = 'auto' | 'expanded' | 'compact';
 export type PromptModePref = 'plan' | 'default' | 'acceptEdits' | 'auto' | 'bypassPermissions';
+/** The page background: drifting colour fields, a still accent gradient, or flat. */
+export type Backdrop = 'aurora' | 'gradient' | 'plain';
+/** How primary buttons are filled. */
+export type ButtonStyle = 'solid' | 'gradient' | 'soft' | 'outline';
+export type Corners = 'rounded' | 'soft' | 'sharp';
+export type TextSize = 'small' | 'default' | 'large';
+
+export const BACKDROPS = ['aurora', 'gradient', 'plain'] as const;
+export const BUTTON_STYLES = ['solid', 'gradient', 'soft', 'outline'] as const;
+export const CORNERS = ['rounded', 'soft', 'sharp'] as const;
+export const TEXT_SIZES = ['small', 'default', 'large'] as const;
 
 export const ACCENTS = [
   { id: 'indigo', label: 'Indigo', hue: 275 },
@@ -60,6 +71,12 @@ export type Prefs = {
   promptMode: PromptModePref;
   promptModel: string;
   promptEffort: string;
+  /** Off hides every cost and spend view (columns, tiles, charts, per-message prices); nothing is shown as $0. */
+  showCost: boolean;
+  backdrop: Backdrop;
+  buttonStyle: ButtonStyle;
+  corners: Corners;
+  textSize: TextSize;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -86,6 +103,11 @@ export const DEFAULT_PREFS: Prefs = {
   promptMode: 'plan',
   promptModel: '',
   promptEffort: '',
+  showCost: true,
+  backdrop: 'aurora',
+  buttonStyle: 'solid',
+  corners: 'rounded',
+  textSize: 'default',
 };
 
 const KEY = 'vigil.prefs.v1';
@@ -133,6 +155,11 @@ export function sanitizePrefs(raw: unknown): Prefs {
     promptMode: pick(raw.promptMode, ['plan', 'default', 'acceptEdits', 'auto'] as const, d.promptMode),
     promptModel: text(raw.promptModel, d.promptModel),
     promptEffort: text(raw.promptEffort, d.promptEffort),
+    showCost: flag(raw.showCost, d.showCost),
+    backdrop: pick(raw.backdrop, BACKDROPS, d.backdrop),
+    buttonStyle: pick(raw.buttonStyle, BUTTON_STYLES, d.buttonStyle),
+    corners: pick(raw.corners, CORNERS, d.corners),
+    textSize: pick(raw.textSize, TEXT_SIZES, d.textSize),
   };
 }
 

@@ -2,6 +2,7 @@ import { Coins, Hash, MessagesSquare, Plus, TriangleAlert, Wrench, Zap } from 'l
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useNewSession } from '../app/launch';
+import { useShowCost } from '../app/prefs';
 import { useStream } from '../app/stream';
 import { compact, cost, dayLabel, delta, exact } from '../lib/format';
 import { LIVE_SCAN, liveSessions } from '../lib/live';
@@ -33,6 +34,7 @@ function PeriodTiles({ overview, points, range, days }: StatsProps) {
   const { current: c, previous: p } = overview;
   const spark = (pick: (x: TimePoint) => number): number[] | undefined => (points ? sparkSeries(points, range, days, pick) : undefined);
   const analytics = `/analytics?days=${days}`;
+  const showCost = useShowCost();
   return (
     <>
       <Tile label="New sessions" icon={<Hash />} value={exact(c.sessions)} title="Sessions started in this period. The Sessions list also shows older sessions that were active in it." delta={delta(c.sessions, p.sessions)} spark={spark((x) => x.sessions)} to={`/sessions?days=${days}`} goes="Open these sessions" />
@@ -47,7 +49,7 @@ function PeriodTiles({ overview, points, range, days }: StatsProps) {
         to={analytics}
         goes="Open Analytics"
       />
-      <Tile label="Est. cost" icon={<Coins />} value={cost(c.cost_micros)} invert delta={delta(c.cost_micros, p.cost_micros)} spark={spark((x) => x.cost_micros)} to={analytics} goes="Open Analytics" />
+      {showCost && <Tile label="Est. cost" icon={<Coins />} value={cost(c.cost_micros)} invert delta={delta(c.cost_micros, p.cost_micros)} spark={spark((x) => x.cost_micros)} to={analytics} goes="Open Analytics" />}
       <Tile label="Tool calls" icon={<Wrench />} value={compact(c.tool_calls)} title={`${exact(c.tool_calls)} tool calls`} delta={delta(c.tool_calls, p.tool_calls)} spark={spark((x) => x.tool_calls)} to={`/analytics?tab=breakdown&days=${days}`} goes="Open tool usage" />
       <Tile label="Errors" icon={<TriangleAlert />} value={exact(c.errors)} invert delta={delta(c.errors, p.errors)} spark={spark((x) => x.errors)} to={`/sessions?errors=1&days=${days}`} goes="Open sessions with errors" />
     </>
@@ -60,6 +62,7 @@ function PeriodTiles({ overview, points, range, days }: StatsProps) {
  * did I leave off, and is the archive healthy.
  */
 export default function Pulse() {
+  const showCost = useShowCost();
   const now = useNow(1000);
   const day = startOfDay(now);
   const [params, setParams] = useSearchParams();
@@ -81,7 +84,7 @@ export default function Pulse() {
   const tools = useTools(range);
   const sources = useSources();
   const vault = useVaultStatus();
-  const facts = useFacts();
+  const facts = useFacts(showCost);
 
   const sessions = useMemo(() => recent.data?.items ?? [], [recent.data]);
   const live = liveSessions(sessions, now);
@@ -126,7 +129,7 @@ export default function Pulse() {
       <div className={s.home}>
       <PageHeader
         title="Pulse"
-        subtitle={`${dayLabel(now)}${health.data?.machine.name ? ` · ${health.data.machine.name}` : ''} · what is running, what you did and what it cost`}
+        subtitle={`${dayLabel(now)}${health.data?.machine.name ? ` · ${health.data.machine.name}` : ''} · what is running, what you did${showCost ? ' and what it cost' : ''}`}
         actions={
           <>
             <Button icon={<Plus />} onClick={() => newSession.open()}>
@@ -183,7 +186,7 @@ export default function Pulse() {
 
       <div className={s.board}>
         <ContinueCard sessions={resume} now={now} loading={recent.isPending} />
-        <SpendCard days={days} total={overview.data?.current.cost_micros} models={byModel} projects={byProject} />
+        {showCost && <SpendCard days={days} total={overview.data?.current.cost_micros} models={byModel} projects={byProject} />}
         <AttentionCard items={attention} ready={attentionReady} days={days} />
         <ToolsCard days={days} query={tools} />
         <HoursCard days={days} byHour={byHour} loading={days === 1 ? series.isPending : hours.isPending} />

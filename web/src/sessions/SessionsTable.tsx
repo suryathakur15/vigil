@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { AlertTriangle, Bot, Check, Monitor } from 'lucide-react';
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
@@ -39,6 +40,7 @@ type RowProps = {
 
 const SessionRow = memo(function SessionRow({ x, active, selected, transition, onOpen, onToggleSelect }: RowProps) {
   const title = x.title || 'Untitled session';
+  const showCost = useShowCost();
   return (
     <div
       className={s.row}
@@ -111,7 +113,7 @@ const SessionRow = memo(function SessionRow({ x, active, selected, transition, o
       <span role="cell" className={`${s.cellNum} num`} title={`${exact(x.tokens_in)} in · ${exact(x.tokens_out)} out · ${exact(x.cache_read)} cache read`}>
         {compact(x.tokens_in + x.tokens_out)}
       </span>
-      <span role="cell" className={`${s.cellNum} num`}>
+      <span role="cell" className={`${s.cellNum} num`} hidden={!showCost || undefined}>
         {cost(x.cost_micros)}
       </span>
       <span role="cell" className={`${s.cellNum} ${s.cellMuted} num`} title={dateTime(x.started_at)}>
@@ -125,6 +127,7 @@ const SessionRow = memo(function SessionRow({ x, active, selected, transition, o
 });
 
 export function SessionsTable(p: Props) {
+  const showCost = useShowCost();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { rows, active, hasMore, loadingMore, onLoadMore } = p;
 
@@ -159,7 +162,9 @@ export function SessionsTable(p: Props) {
         <span role="columnheader">Model</span>
         <span role="columnheader" className={s.cellNum}>Turns</span>
         <span role="columnheader" className={s.cellNum}>Tokens</span>
-        <span role="columnheader" className={s.cellNum}>Cost</span>
+        <span role="columnheader" className={s.cellNum} hidden={!showCost || undefined}>
+          Cost
+        </span>
         <span role="columnheader" className={s.cellNum}>Active</span>
         <span role="columnheader" className={s.cellNum}>Duration</span>
       </div>

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Hide costs everywhere**: Settings → Appearance → What to show → Show costs. Off removes every cost and spend view
+  (the Cost columns in Sessions and Projects, the cost tile and Spend card on Pulse, cost charts and columns in
+  Analytics, per-message and per-run prices, the spending cap, the "most expensive session" fact). Nothing is shown as
+  $0, and layouts close up around what was removed. The project leaderboard ranks by tokens instead.
+- More ways to make Vigil yours, in Settings → Appearance: **Background** (Aurora, a still Gradient, or Plain),
+  **Buttons** (Solid, Gradient, Soft, Outline), **Corners** (Rounded, Soft, Sharp) and **Text size** (Small, Default,
+  Large), with a live preview and a Reset appearance button.
 - Optional update notice. Turn on **Settings → System → Updates → Check for updates** and Vigil asks the npm registry
   once a day for the latest version number (it sends nothing but `User-Agent: vigil/<version>`). When a newer release
   is out, the sidebar shows it with the command to update, `npm i -g vigil-dashboard@latest`, and a link to what's

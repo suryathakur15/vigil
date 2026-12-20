@@ -2,6 +2,7 @@ import { ArrowRight, FolderGit2, PanelRight, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useInspector } from '../app/inspector';
 import { useNewSession } from '../app/launch';
+import { useShowCost } from '../app/prefs';
 import { compact, cost, dateTime, exact, projectName, relativeTime, shortPath } from '../lib/format';
 import { useListNav } from '../lib/hotkeys';
 import { useProjects } from '../lib/queries';
@@ -15,24 +16,31 @@ const sessionsLink = (p: Project): string => `/sessions?project=${encodeURICompo
 const sourceIds = (p: Project): string[] => p.sources.split(',').map((x) => x.trim()).filter(Boolean);
 
 function Summary({ project, share, onOpen }: { project: Project; share: number; onOpen: () => void }) {
+  const showCost = useShowCost();
   const perSession = project.sessions > 0 ? project.cost_micros / project.sessions : 0;
   return (
     <div className={s.summary}>
       <p className={`${s.path} mono`}>{project.path || 'Sessions with no working directory'}</p>
-      <div>
-        <div className={s.shareHead}>
-          <span>Share of all spend</span>
-          <span className="num">{(share * 100).toFixed(1)}%</span>
+      {showCost && (
+        <div>
+          <div className={s.shareHead}>
+            <span>Share of all spend</span>
+            <span className="num">{(share * 100).toFixed(1)}%</span>
+          </div>
+          <Meter value={share} label="Share of all spend" />
         </div>
-        <Meter value={share} label="Share of all spend" />
-      </div>
+      )}
       <KeyValues
         items={[
           ['Sessions', exact(project.sessions)],
           ['Messages', exact(project.messages)],
           ['Tokens', exact(project.tokens)],
-          ['Estimated spend', cost(project.cost_micros)],
-          ['Average per session', cost(perSession)],
+          ...(showCost
+            ? ([
+                ['Estimated spend', cost(project.cost_micros)],
+                ['Average per session', cost(perSession)],
+              ] as const)
+            : []),
           ['Last active', dateTime(project.last_at)],
         ]}
       />
@@ -62,6 +70,7 @@ function Table({ projects }: { projects: Project[] }) {
     if (p) open(p);
   });
   const newSession = useNewSession();
+  const showCost = useShowCost();
   const totalCost = projects.reduce((n, p) => n + p.cost_micros, 0);
   const maxCost = projects.reduce((n, p) => Math.max(n, p.cost_micros), 0);
 
@@ -81,7 +90,9 @@ function Table({ projects }: { projects: Project[] }) {
         <span role="columnheader" className={s.right}>Sessions</span>
         <span role="columnheader" className={s.right}>Messages</span>
         <span role="columnheader" className={s.right}>Tokens</span>
-        <span role="columnheader">Spend</span>
+        <span role="columnheader" hidden={!showCost || undefined}>
+          Spend
+        </span>
         <span role="columnheader" className={s.right}>Last active</span>
         <span role="columnheader" className="sr-only">Actions</span>
       </div>
@@ -117,7 +128,7 @@ function Table({ projects }: { projects: Project[] }) {
           <span role="cell" className={`${s.right} num`}>{exact(p.sessions)}</span>
           <span role="cell" className={`${s.right} num`}>{compact(p.messages)}</span>
           <span role="cell" className={`${s.right} num`} title={exact(p.tokens)}>{compact(p.tokens)}</span>
-          <span role="cell" className={s.spend}>
+          <span role="cell" className={s.spend} hidden={!showCost || undefined}>
             <span className="num">{cost(p.cost_micros)}</span>
             <Meter value={p.cost_micros} max={maxCost} label={`Spend relative to the largest project`} />
           </span>

@@ -1,7 +1,7 @@
 import { Coins, Hash, MessagesSquare, RotateCcw, Workflow } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { usePrefs } from '../app/prefs';
+import { usePrefs, useShowCost } from '../app/prefs';
 import { compact, cost, counted, delta, exact, modelLabel, projectName } from '../lib/format';
 import { useModels, useOverview, useProjects, useSources } from '../lib/queries';
 import { RANGE_PRESETS, rangeForDays, rangeLabel } from '../lib/range';
@@ -34,6 +34,7 @@ function Stats({ overview, days }: { overview: Overview; days: number }) {
   const { current: c, previous: p } = overview;
   const hint = days > 0 ? `vs previous ${rangeLabel(days).toLowerCase()}` : 'all time';
   const d = (a: number, b: number): number | null => (days > 0 ? delta(a, b) : null);
+  const showCost = useShowCost();
   return (
     <>
       <StatCard label="New sessions" title="Sessions started in this period" icon={<Workflow />} value={exact(c.sessions)} delta={d(c.sessions, p.sessions)} hint={hint} />
@@ -46,7 +47,7 @@ function Stats({ overview, days }: { overview: Overview; days: number }) {
         hint={`${compact(c.tokens_in)} in · ${compact(c.tokens_out)} out`}
         title={`${exact(c.tokens_in)} input, ${exact(c.tokens_out)} output`}
       />
-      <StatCard label="Estimated cost" icon={<Coins />} value={cost(c.cost_micros)} delta={d(c.cost_micros, p.cost_micros)} invert hint={hint} />
+      {showCost && <StatCard label="Estimated cost" icon={<Coins />} value={cost(c.cost_micros)} delta={d(c.cost_micros, p.cost_micros)} invert hint={hint} />}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { useMemo } from 'react';
 import { bytes, dateTime, exact } from '../lib/format';
 import { useRaw } from '../lib/queries';
@@ -60,6 +61,7 @@ function Record({ vaultSeq, heading }: { vaultSeq: number; heading: string }) {
 
 /** Inspector body: the record exactly as the agent tool wrote it. */
 export function RawRecord({ vaultSeq, part, resultVaultSeq, usage }: Props) {
+  const showCost = useShowCost();
   return (
     <div className={s.raw}>
       {part && (
@@ -73,9 +75,9 @@ export function RawRecord({ vaultSeq, part, resultVaultSeq, usage }: Props) {
       )}
       {usage && (
         <section className={s.rawSection}>
-          <h3 className={s.rawHeading}>Tokens and cost for this message</h3>
+          <h3 className={s.rawHeading}>{showCost ? 'Tokens and cost for this message' : 'Tokens for this message'}</h3>
           <UsageBreakdown usage={usage} />
-          <p className={s.rawNote}>As reported by the tool. Cost is an estimate from the price table in Settings.</p>
+          <p className={s.rawNote}>As reported by the tool.{showCost && ' Cost is an estimate from the price table in Settings.'}</p>
         </section>
       )}
       <Record vaultSeq={vaultSeq} heading={resultVaultSeq ? 'Call record' : 'Record'} />

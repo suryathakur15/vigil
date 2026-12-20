@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { api } from './api';
 import { invalidateCosts } from './sse';
-import type { LaunchRequest, Message, Page, PriceEntry, PromptDecision, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
+import type { Fact, LaunchRequest, Message, Page, PriceEntry, PromptDecision, PromptRequest, RangeFilters, Session, SessionFilters } from './types';
 
 export const LIVE_WINDOW_MS = 5 * 60_000;
 export const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -154,8 +154,16 @@ export const useHours = (f: Pick<RangeFilters, 'from' | 'to'>) =>
     placeholderData: keepPreviousData,
   });
 
-export const useFacts = () =>
-  useQuery({ queryKey: ['facts'], queryFn: ({ signal }) => api.facts({ tz: TZ }, signal), staleTime: 60_000 });
+/** Facts that are about money; left out when costs are hidden in Settings. */
+export const COST_FACTS: ReadonlySet<string> = new Set(['priciest']);
+
+export const useFacts = (showCost = true) =>
+  useQuery({
+    queryKey: ['facts'],
+    queryFn: ({ signal }) => api.facts({ tz: TZ }, signal),
+    staleTime: 60_000,
+    select: showCost ? undefined : (facts: Fact[]) => facts.filter((f) => !COST_FACTS.has(f.id)),
+  });
 
 export const useProjects = () => useQuery({ queryKey: ['projects'], queryFn: ({ signal }) => api.projects(signal) });
 

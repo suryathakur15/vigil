@@ -133,3 +133,21 @@
     display: none;
   }
 }
+
+/* Costs hidden in Settings: the Spend column (6th) is removed. Same breakpoints as above. */
+:global([data-cost='hidden']) .row > :nth-child(6) {
+  display: none;
+}
+:global([data-cost='hidden']) .row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px 92px 84px 104px 76px;
+}
+@media (max-width: 1180px) {
+  :global([data-cost='hidden']) .row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px 104px 76px;
+  }
+}
+@media (max-width: 760px) {
+  :global([data-cost='hidden']) .row {
+    grid-template-columns: minmax(0, 1fr) 64px 76px;
+  }
+}

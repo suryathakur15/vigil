@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { Check, CheckCheck, CircleStop, ImageIcon, ListTree, ShieldQuestion, TriangleAlert, X } from 'lucide-react';
 import { createContext, useContext, useState } from 'react';
 import { useInspector } from '../app/inspector';
@@ -127,6 +128,7 @@ function FullFeed({ run }: { run: PromptRun }) {
 export function RunRow({ run }: { run: PromptRun }) {
   const { open } = useInspector();
   const { onStop, stopping, onHide } = useContext(RunControlsContext);
+  const showCost = useShowCost();
   const running = isRunning(run);
   const now = useNow(running ? 1000 : 60_000);
   const took = duration(Math.max(0, (running ? now : run.ended_at) - run.started_at));
@@ -162,8 +164,8 @@ export function RunRow({ run }: { run: PromptRun }) {
         <span className={`${s.meta} num`}>{took}</span>
         {o && (
           <span className={`${s.meta} num`}>
-            ${o.cost_usd.toFixed(2)}
-            {run.budget_usd > 0 ? ` of $${run.budget_usd.toFixed(2)}` : ''} · {o.turns} {o.turns === 1 ? 'turn' : 'turns'}
+            {showCost && `$${o.cost_usd.toFixed(2)}${run.budget_usd > 0 ? ` of $${run.budget_usd.toFixed(2)}` : ''} · `}
+            {o.turns} {o.turns === 1 ? 'turn' : 'turns'}
           </span>
         )}
         <span className={s.meta}>{modeLabel(run.permission_mode)}</span>

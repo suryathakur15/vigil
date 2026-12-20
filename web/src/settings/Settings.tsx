@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { usePrefs } from '../app/prefs';
 import { errorMessage } from '../lib/api';
 import { compact, counted, dateTime, exact, modelLabel, relativeTime } from '../lib/format';
-import { ACCENTS } from '../lib/prefs';
+import { ACCENTS, DEFAULT_PREFS } from '../lib/prefs';
 import { useHealth, useMachine, useModels, usePrices, useSaveMachine, useSaveUpdates, useSnapshotVault, useSources, useVaultStatus } from '../lib/queries';
 import type { ModelInfo, Source } from '../lib/types';
 import { useTabParam } from '../lib/tabParam';
@@ -124,8 +124,94 @@ function Appearance() {
           ]}
         />
       </Row>
+      <Row label="Background" hint="Aurora drifts slowly; Gradient is the same colours, still; Plain is flat">
+        <Segmented
+          label="Background"
+          value={prefs.backdrop}
+          onChange={(backdrop) => update({ backdrop })}
+          options={[
+            { value: 'aurora', label: 'Aurora' },
+            { value: 'gradient', label: 'Gradient' },
+            { value: 'plain', label: 'Plain' },
+          ]}
+        />
+      </Row>
+      <Row label="Buttons" hint="How primary actions are filled">
+        <Segmented
+          label="Button style"
+          value={prefs.buttonStyle}
+          onChange={(buttonStyle) => update({ buttonStyle })}
+          options={[
+            { value: 'solid', label: 'Solid' },
+            { value: 'gradient', label: 'Gradient' },
+            { value: 'soft', label: 'Soft' },
+            { value: 'outline', label: 'Outline' },
+          ]}
+        />
+      </Row>
+      <Row label="Corners" hint="Roundness of cards, buttons and inputs">
+        <Segmented
+          label="Corners"
+          value={prefs.corners}
+          onChange={(corners) => update({ corners })}
+          options={[
+            { value: 'rounded', label: 'Rounded' },
+            { value: 'soft', label: 'Soft' },
+            { value: 'sharp', label: 'Sharp' },
+          ]}
+        />
+      </Row>
+      <Row label="Text size">
+        <Segmented
+          label="Text size"
+          value={prefs.textSize}
+          onChange={(textSize) => update({ textSize })}
+          options={[
+            { value: 'small', label: 'Small' },
+            { value: 'default', label: 'Default' },
+            { value: 'large', label: 'Large' },
+          ]}
+        />
+      </Row>
       <Row label="Reduce motion" hint="Your system setting is always honoured; this turns motion off here as well">
         <Toggle label="Reduce motion" hideLabel checked={prefs.reduceMotion} onChange={(reduceMotion) => update({ reduceMotion })} />
+      </Row>
+      <div className={s.preview} aria-label="Preview">
+        <span className={s.previewLabel}>Preview</span>
+        <Button variant="primary" tabIndex={-1}>
+          Primary
+        </Button>
+        <Button tabIndex={-1}>Secondary</Button>
+        <Badge tone="accent">Badge</Badge>
+        <span className={s.spacer} />
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            update({
+              theme: DEFAULT_PREFS.theme,
+              accent: DEFAULT_PREFS.accent,
+              density: DEFAULT_PREFS.density,
+              backdrop: DEFAULT_PREFS.backdrop,
+              buttonStyle: DEFAULT_PREFS.buttonStyle,
+              corners: DEFAULT_PREFS.corners,
+              textSize: DEFAULT_PREFS.textSize,
+            })
+          }
+        >
+          Reset appearance
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function Display() {
+  const { prefs, update } = usePrefs();
+  return (
+    <Card title="What to show" subtitle="Saved in this browser">
+      <Row label="Show costs" hint="Off removes every cost and spend view: columns, tiles, charts and per-message prices. Nothing is shown as $0.">
+        <Toggle label="Show costs" hideLabel checked={prefs.showCost} onChange={(showCost) => update({ showCost })} />
       </Row>
     </Card>
   );
@@ -268,6 +354,7 @@ const TABS = [
 ] as const;
 
 export default function Settings() {
+  const { prefs } = usePrefs();
   const [tab, setTab] = useTabParam(TAB_IDS);
   const sources = useSources();
   const models = useModels();
@@ -290,6 +377,7 @@ export default function Settings() {
         <Tabs label="Settings sections" value={tab} onChange={setTab} tabs={TABS}>
           <TabPanel value="appearance" className={s.panel}>
             <Appearance />
+            <Display />
           </TabPanel>
 
           <TabPanel value="sources" className={s.panel}>
@@ -303,6 +391,7 @@ export default function Settings() {
 
           {/* Kept mounted so unsaved price edits survive a look at another tab. */}
           <TabPanel value="pricing" keepMounted className={s.panel}>
+            {!prefs.showCost && <Notice>Costs are hidden everywhere (Appearance → What to show). Prices here are kept for when you turn them back on.</Notice>}
             <Card title="Pricing" subtitle="What each model costs, used to estimate every cost Vigil shows">
               <QueryBoundary query={prices} skeleton={<Skeleton height={260} radius={10} />} errorTitle="Could not load prices" compactError>
                 {(p) => <PriceEditor settings={p} models={models.data ?? []} />}

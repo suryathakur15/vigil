@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import {
   BookOpenText,
   CalendarHeart,
@@ -76,7 +77,7 @@ function FactCard({ fact, index }: { fact: Fact; index: number }) {
 }
 
 export default function Facts() {
-  const query = useFacts();
+  const query = useFacts(useShowCost());
   return (
     <Page>
       <PageHeader title="Facts" subtitle="Small truths from your own history. Every number comes from the archive on this machine." />

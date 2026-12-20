@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { useMemo, useState } from 'react';
 import { compact, cost, dayLabel, modelLabel } from '../lib/format';
 import { useTimeseries } from '../lib/queries';
@@ -61,7 +62,10 @@ function toTable(stacked: Stacked, metric: Metric): TableData {
 }
 
 export function TimeSeriesCard({ filters }: { filters: RangeFilters }) {
-  const [metric, setMetric] = useState<Metric>('tokens');
+  const showCost = useShowCost();
+  const [chosen, setMetric] = useState<Metric>('tokens');
+  // With costs hidden there is no Cost choice, and a chart left on cost goes back to tokens.
+  const metric: Metric = showCost ? chosen : 'tokens';
   const query = useTimeseries(filters, 'model');
   const stacked = useMemo(() => stackSeries(query.data ?? [], metric), [query.data, metric]);
   const total = stacked.totals.reduce((a, b) => a + b, 0);
@@ -81,7 +85,7 @@ export function TimeSeriesCard({ filters }: { filters: RangeFilters }) {
       }
       chart={() => <Chart stacked={stacked} metric={metric} />}
       table={() => toTable(stacked, metric)}
-      actions={<Segmented size="sm" label="Metric" value={metric} onChange={setMetric} options={METRICS} />}
+      actions={showCost ? <Segmented size="sm" label="Metric" value={metric} onChange={setMetric} options={METRICS} /> : undefined}
     />
   );
 }

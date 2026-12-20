@@ -335,3 +335,24 @@
   color: var(--ok);
   font-size: var(--fs-sm);
 }
+
+.preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  margin-top: var(--gap-3);
+  padding: var(--gap-3);
+  border-radius: var(--r-card);
+  border: 1px dashed var(--stroke-strong);
+}
+.previewLabel {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-right: var(--gap-1);
+}
+.spacer {
+  flex: 1;
+}

@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { compact, cost, counted, exact } from '../lib/format';
 import { useHeatmap, useHours } from '../lib/queries';
 import type { HeatDay, HourCell } from '../lib/types';
@@ -31,6 +32,7 @@ function monthOf(week: HeatCell[] | undefined): string {
 export const MAX_WEEKS = 53;
 
 function Calendar({ days, from }: { days: HeatDay[]; from: number | undefined }) {
+  const showCost = useShowCost();
   const every = heatWeeks(days, from, Date.now());
   const weeks = every.slice(-MAX_WEEKS);
   return (
@@ -51,7 +53,7 @@ function Calendar({ days, from }: { days: HeatDay[]; from: number | undefined })
                 className={s.cell}
                 data-level={c.level}
                 data-future={c.future || undefined}
-                title={c.future ? undefined : `${c.day}: ${counted(c.messages, 'message')}, ${compact(c.tokens)} tokens, ${cost(c.cost_micros)}`}
+                title={c.future ? undefined : `${c.day}: ${counted(c.messages, 'message')}, ${compact(c.tokens)} tokens${showCost ? `, ${cost(c.cost_micros)}` : ''}`}
               />
             ))}
           </div>
@@ -65,6 +67,7 @@ function Calendar({ days, from }: { days: HeatDay[]; from: number | undefined })
 
 export function HeatmapCard({ range }: { range: Range }) {
   const query = useHeatmap(range);
+  const showCost = useShowCost();
   return (
     <ChartCard<HeatDay[]>
       title="Activity calendar"
@@ -79,8 +82,8 @@ export function HeatmapCard({ range }: { range: Range }) {
       }}
       chart={(d) => <Calendar days={d} from={range.from} />}
       table={(d) => ({
-        columns: [{ label: 'Day' }, { label: 'Messages', numeric: true }, { label: 'Tokens', numeric: true }, { label: 'Cost', numeric: true }],
-        rows: [...d].reverse().map((x) => [x.day, exact(x.messages), compact(x.tokens), cost(x.cost_micros)]),
+        columns: [{ label: 'Day' }, { label: 'Messages', numeric: true }, { label: 'Tokens', numeric: true }, ...(showCost ? [{ label: 'Cost', numeric: true }] : [])],
+        rows: [...d].reverse().map((x) => [x.day, exact(x.messages), compact(x.tokens), ...(showCost ? [cost(x.cost_micros)] : [])]),
       })}
     />
   );

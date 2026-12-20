@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { compact, cost, counted, exact, modelLabel, percent, projectName, shortPath } from '../lib/format';
 import { useBreakdown, useTools } from '../lib/queries';
 import { seriesColor, sourceIdentity } from '../lib/sources';
@@ -12,16 +13,10 @@ type Range = { from?: number; to?: number };
 
 const allTokens = (r: BreakdownRow): number => r.tokens_in + r.tokens_out + r.cache_read + r.cache_write;
 
-const COLUMNS = [
-  { label: 'Sessions', numeric: true },
-  { label: 'Tokens', numeric: true },
-  { label: 'Cost', numeric: true },
-] as const;
-
-function breakdownTable(first: string, rows: BreakdownRow[], name: (key: string) => string): TableData {
+function breakdownTable(first: string, rows: BreakdownRow[], name: (key: string) => string, showCost: boolean): TableData {
   return {
-    columns: [{ label: first }, ...COLUMNS],
-    rows: rows.map((r) => [name(r.key), exact(r.sessions), compact(allTokens(r)), cost(r.cost_micros)]),
+    columns: [{ label: first }, { label: 'Sessions', numeric: true }, { label: 'Tokens', numeric: true }, ...(showCost ? [{ label: 'Cost', numeric: true }] : [])],
+    rows: rows.map((r) => [name(r.key), exact(r.sessions), compact(allTokens(r)), ...(showCost ? [cost(r.cost_micros)] : [])]),
   };
 }
 
@@ -34,6 +29,7 @@ function shareSummary(rows: BreakdownRow[], name: (key: string) => string, what:
 
 /** Share of tokens by agent tool, as one segmented bar plus a legend. */
 function SourceSplit({ rows }: { rows: BreakdownRow[] }) {
+  const showCost = useShowCost();
   const total = rows.reduce((n, r) => n + allTokens(r), 0);
   return (
     <div>
@@ -49,11 +45,11 @@ function SourceSplit({ rows }: { rows: BreakdownRow[] }) {
       </div>
       <ul className={s.splitList}>
         {rows.map((r) => (
-          <li key={r.key} className={s.splitRow}>
+          <li key={r.key} className={s.splitRow} data-nocost={!showCost || undefined}>
             <SourceBadge source={r.key} size="sm" />
             <span className={s.barDetail}>{counted(r.sessions, 'session')}</span>
             <span className={`${s.barValue} num`}>{percent(total ? allTokens(r) / total : 0)}</span>
-            <span className={`${s.splitCost} num`}>{cost(r.cost_micros)}</span>
+            {showCost && <span className={`${s.splitCost} num`}>{cost(r.cost_micros)}</span>}
           </li>
         ))}
       </ul>
@@ -64,6 +60,7 @@ function SourceSplit({ rows }: { rows: BreakdownRow[] }) {
 export function SourceCard({ range }: { range: Range }) {
   const query = useBreakdown('source', range);
   const name = (k: string): string => sourceIdentity(k).label;
+  const showCost = useShowCost();
   return (
     <ChartCard<BreakdownRow[]>
       title="Tool split"
@@ -73,20 +70,21 @@ export function SourceCard({ range }: { range: Range }) {
       isEmpty={(d) => d.length === 0}
       summary={(d) => shareSummary(d, name, 'tools')}
       chart={(d) => <SourceSplit rows={d} />}
-      table={(d) => breakdownTable('Tool', d, name)}
+      table={(d) => breakdownTable('Tool', d, name, showCost)}
     />
   );
 }
 
 export function ModelCard({ range }: { range: Range }) {
   const query = useBreakdown('model', range);
+  const showCost = useShowCost();
   const rows = (d: BreakdownRow[]): BarRow[] =>
     d.map((r, i) => ({
       key: r.key,
       label: <span className="mono">{modelLabel(r.key)}</span>,
       value: allTokens(r),
       valueLabel: compact(allTokens(r)),
-      detail: cost(r.cost_micros),
+      detail: showCost ? cost(r.cost_micros) : undefined,
       color: seriesColor(i),
       title: counted(r.sessions, 'session'),
     }));
@@ -99,32 +97,34 @@ export function ModelCard({ range }: { range: Range }) {
       isEmpty={(d) => d.length === 0}
       summary={(d) => shareSummary(d, modelLabel, 'models')}
       chart={(d) => <BarList rows={rows(d)} label="Models by total tokens" />}
-      table={(d) => breakdownTable('Model', d, modelLabel)}
+      table={(d) => breakdownTable('Model', d, modelLabel, showCost)}
     />
   );
 }
 
 export function ProjectCard({ range }: { range: Range }) {
   const query = useBreakdown('project', range, 8);
+  // With costs hidden the leaderboard ranks by tokens instead, so it stays useful without showing money.
+  const showCost = useShowCost();
   const rows = (d: BreakdownRow[]): BarRow[] =>
-    d.map((r) => ({
+    [...d].sort((a, b) => (showCost ? b.cost_micros - a.cost_micros : allTokens(b) - allTokens(a))).map((r) => ({
       key: r.key,
       label: projectName(r.key),
-      value: r.cost_micros,
-      valueLabel: cost(r.cost_micros),
+      value: showCost ? r.cost_micros : allTokens(r),
+      valueLabel: showCost ? cost(r.cost_micros) : compact(allTokens(r)),
       detail: counted(r.sessions, 'session'),
       title: shortPath(r.key),
     }));
   return (
     <ChartCard<BreakdownRow[]>
       title="Project leaderboard"
-      subtitle="By estimated cost"
+      subtitle={showCost ? 'By estimated cost' : 'By total tokens'}
       span={4}
       query={query}
       isEmpty={(d) => d.length === 0}
       summary={(d) => shareSummary(d, projectName, 'projects')}
-      chart={(d) => <BarList rows={rows(d)} label="Projects by estimated cost" />}
-      table={(d) => breakdownTable('Project', d, shortPath)}
+      chart={(d) => <BarList rows={rows(d)} label={showCost ? 'Projects by estimated cost' : 'Projects by total tokens'} />}
+      table={(d) => breakdownTable('Project', d, shortPath, showCost)}
     />
   );
 }

@@ -34,8 +34,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     root.dataset.theme = resolvedTheme;
     root.dataset.density = prefs.density;
     root.dataset.motion = prefs.reduceMotion ? 'reduce' : 'full';
+    root.dataset.cost = prefs.showCost ? 'shown' : 'hidden';
+    root.dataset.backdrop = prefs.backdrop;
+    root.dataset.buttons = prefs.buttonStyle;
+    root.dataset.corners = prefs.corners;
+    root.dataset.text = prefs.textSize;
     root.style.setProperty('--accent-h', String(accentHue(prefs.accent)));
-  }, [resolvedTheme, prefs.density, prefs.reduceMotion, prefs.accent]);
+  }, [resolvedTheme, prefs.density, prefs.reduceMotion, prefs.accent, prefs.showCost, prefs.backdrop, prefs.buttonStyle, prefs.corners, prefs.textSize]);
 
   const update = useCallback((patch: Partial<Prefs>) => {
     setPrefs((cur) => {
@@ -47,6 +52,14 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ prefs, update, resolvedTheme }), [prefs, update, resolvedTheme]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/**
+ * Whether costs are shown. When false, a cost view is left out entirely (not shown as $0). Works outside the
+ * provider too (isolated component tests), where costs are shown.
+ */
+export function useShowCost(): boolean {
+  return useContext(Ctx)?.prefs.showCost ?? true;
 }
 
 export function usePrefs(): PrefsApi {

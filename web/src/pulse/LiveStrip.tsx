@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { Radio } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { useActivity } from './activity';
 import s from './pulse.module.css';
 
 function LiveCard({ x, now }: { x: Session; now: number }) {
+  const showCost = useShowCost();
   const activity = useActivity(x, true);
   const id = sourceIdentity(x.source);
   return (
@@ -42,7 +44,7 @@ function LiveCard({ x, now }: { x: Session; now: number }) {
         <span className="truncate">{projectName(x.cwd)}</span>
         <span className="mono truncate">{modelLabel(x.model)}</span>
         <span className={`${s.liveNums} num`}>
-          {compact(x.tokens_in + x.tokens_out)} tok · {cost(x.cost_micros)}
+          {compact(x.tokens_in + x.tokens_out)} tok{showCost && ` · ${cost(x.cost_micros)}`}
         </span>
       </div>
     </Link>

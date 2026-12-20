@@ -33,6 +33,23 @@ describe('prefs', () => {
     expect(p.sessionFilters).toMatchObject({ groupBy: 'day', rangeDays: 0, source: 'codex' });
     expect(sanitizePrefs('garbage')).toEqual(DEFAULT_PREFS);
   });
+  it('keeps appearance and cost choices, and repairs unknown ones', () => {
+    expect(DEFAULT_PREFS).toMatchObject({ showCost: true, backdrop: 'aurora', buttonStyle: 'solid', corners: 'rounded', textSize: 'default' });
+    expect(sanitizePrefs({ showCost: false, backdrop: 'plain', buttonStyle: 'outline', corners: 'sharp', textSize: 'large' })).toMatchObject({
+      showCost: false,
+      backdrop: 'plain',
+      buttonStyle: 'outline',
+      corners: 'sharp',
+      textSize: 'large',
+    });
+    expect(sanitizePrefs({ showCost: 'no', backdrop: 'lava', buttonStyle: 3, corners: null, textSize: 'huge' })).toMatchObject({
+      showCost: true,
+      backdrop: 'aurora',
+      buttonStyle: 'solid',
+      corners: 'rounded',
+      textSize: 'default',
+    });
+  });
   it('keeps Auto but never restores Full access after a reload', () => {
     expect(sanitizePrefs({ promptMode: 'auto' }).promptMode).toBe('auto');
     expect(sanitizePrefs({ promptMode: 'bypassPermissions' }).promptMode).toBe(DEFAULT_PREFS.promptMode);

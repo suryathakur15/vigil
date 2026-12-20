@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { Archive, ArchiveRestore, ArrowLeft, Bot, ChevronsDownUp, ChevronsUpDown, CornerLeftUp, FolderGit2, GitBranch, GitFork, History, Plus } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export function Header({ session: x, childSessions, loaded, loading, collapsed, onToggleCompact }: Props) {
+  const showCost = useShowCost();
   const archive = useArchive();
   const newSession = useNewSession();
   const live = isLive(x);
@@ -123,7 +125,7 @@ export function Header({ session: x, childSessions, loaded, loading, collapsed, 
         <Stat label="Input" value={compact(x.tokens_in)} title={`${exact(x.tokens_in)} input tokens`} />
         <Stat label="Output" value={compact(x.tokens_out)} title={`${exact(x.tokens_out)} output tokens`} />
         <Stat label="Cache read" value={compact(x.cache_read)} title={`${exact(x.cache_read)} tokens read from cache, ${exact(x.cache_write)} written`} />
-        <Stat label="Est. cost" value={costOrNoPrice(x.cost_micros, x.tokens_in + x.tokens_out + x.cache_read + x.cache_write)} title="Estimated from the price table in Settings" />
+        {showCost && <Stat label="Est. cost" value={costOrNoPrice(x.cost_micros, x.tokens_in + x.tokens_out + x.cache_read + x.cache_write)} title="Estimated from the price table in Settings" />}
         <div className={s.cacheMeter} title="Share of input served from the prompt cache">
           <dt>
             Cache hit <span className="num">{percent(cacheRatio)}</span>

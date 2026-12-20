@@ -1,3 +1,4 @@
+import { useShowCost } from '../app/prefs';
 import { Eye } from 'lucide-react';
 import type { Source } from '../lib/types';
 import { Badge } from '../ui/controls';
@@ -16,6 +17,7 @@ const STATE = {
 
 /** A brand-new archive: say what Vigil is, what it is watching, and what to do next. */
 export function FirstRun({ sources, backfilling }: { sources: QueryLike<Source[]>; backfilling: boolean }) {
+  const showCost = useShowCost();
   return (
     <section className={s.firstRun} aria-labelledby="first-run-heading">
       <div className={s.firstRunIntro}>
@@ -48,7 +50,7 @@ export function FirstRun({ sources, backfilling }: { sources: QueryLike<Source[]
         )}
       </QueryBoundary>
       <div className={s.firstRunFoot}>
-        <span>Once there is history, this page shows what is running, what you did, what it cost and where you left off.</span>
+        <span>Once there is history, this page shows what is running, what you did{showCost ? ', what it cost' : ''} and where you left off.</span>
         <SeeAll to="/settings?tab=sources">Sources</SeeAll>
       </div>
     </section>

@@ -239,6 +239,56 @@ describe('screens render against the mock API', () => {
     expect(screen.getByText(/Its only outbound call is the daily update check you turned on/)).toBeInTheDocument();
   });
 
+  /** Dollar amounts a reader could see (cells kept for the table layout are marked hidden). */
+  const visibleDollars = (): string[] =>
+    screen
+      .queryAllByText(/\$\d/)
+      .filter((e) => !e.closest('[hidden]'))
+      .map((e) => e.textContent ?? '');
+
+  it('Settings can hide costs everywhere: the views are removed, not shown as $0', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderRoute('/settings');
+    await user.click(await screen.findByRole('switch', { name: 'Show costs' }));
+    expect(document.documentElement.dataset.cost).toBe('hidden');
+    expect(JSON.parse(window.localStorage.getItem('vigil.prefs.v1') ?? '{}')).toMatchObject({ showCost: false });
+    unmount();
+
+    const pulse = renderRoute('/');
+    const totals = await screen.findByRole('region', { name: 'Period totals' });
+    await within(totals).findByText('Tokens');
+    expect(within(totals).queryByText('Est. cost')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spend' })).not.toBeInTheDocument();
+    expect(visibleDollars()).toEqual([]);
+    pulse.unmount();
+
+    const sessions = renderRoute('/sessions');
+    await screen.findAllByRole('row');
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Tokens' })).toBeInTheDocument();
+    expect(visibleDollars()).toEqual([]);
+    sessions.unmount();
+
+    renderRoute('/analytics');
+    await screen.findByText('New sessions');
+    expect(screen.queryByText('Estimated cost')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Cost' })).not.toBeInTheDocument();
+    expect(visibleDollars()).toEqual([]);
+  });
+
+  it('Settings applies appearance choices to the page', async () => {
+    const user = userEvent.setup();
+    renderRoute('/settings');
+    await user.click(await screen.findByRole('radio', { name: 'Plain' }));
+    await user.click(screen.getByRole('radio', { name: 'Outline' }));
+    await user.click(screen.getByRole('radio', { name: 'Sharp' }));
+    await user.click(screen.getByRole('radio', { name: 'Large' }));
+    const root = document.documentElement.dataset;
+    expect([root.backdrop, root.buttons, root.corners, root.text]).toEqual(['plain', 'outline', 'sharp', 'large']);
+    await user.click(screen.getByRole('button', { name: 'Reset appearance' }));
+    expect([root.backdrop, root.buttons, root.corners, root.text]).toEqual(['aurora', 'solid', 'rounded', 'default']);
+  });
+
   it('Settings shows Claude Desktop as a source that tags sessions, with the daemon names and plurals', async () => {
     const user = userEvent.setup();
     renderRoute('/settings');

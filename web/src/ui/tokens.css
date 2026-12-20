@@ -240,3 +240,31 @@
     --surface-glass-strong: var(--surface-raised);
   }
 }
+
+/* Appearance choices from Settings (set as attributes on <html> by the prefs provider). */
+[data-text='small'] {
+  --fs-base: 13px;
+  --fs-sm: 11.5px;
+  --fs-xs: 10.5px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-display: 26px;
+}
+[data-text='large'] {
+  --fs-base: 15.5px;
+  --fs-sm: 14px;
+  --fs-xs: 12.5px;
+  --fs-lg: 17.5px;
+  --fs-xl: 22px;
+  --fs-display: 34px;
+}
+[data-corners='soft'] {
+  --r-control: 6px;
+  --r-card: 10px;
+  --r-panel: 14px;
+}
+[data-corners='sharp'] {
+  --r-control: 3px;
+  --r-card: 4px;
+  --r-panel: 6px;
+}
