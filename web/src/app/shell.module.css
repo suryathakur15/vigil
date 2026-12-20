@@ -602,3 +602,83 @@
     transform: translateX(100%);
   }
 }
+
+/* "Vigil X is available", above the rail's footer. */
+.update {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 4px 0;
+  padding: 10px 10px 8px;
+  border-radius: var(--r-card);
+  border: 1px solid color-mix(in oklch, var(--accent) 30%, transparent);
+  background: var(--accent-softer);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  animation: fade-in 240ms var(--ease-out);
+}
+.updateHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+}
+.updateHead svg {
+  color: var(--accent-strong);
+  flex: none;
+}
+.updateHead span {
+  flex: 1;
+  min-width: 0;
+}
+.updateClose {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.updateClose:hover {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+.updateCmd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+}
+.updateCmd code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-1);
+}
+.updateMeta {
+  margin: 0;
+}
+.updateMeta a {
+  color: var(--accent-text);
+}
+.updateDot {
+  display: grid;
+  place-items: center;
+  margin: 8px auto 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--accent-strong);
+  background: var(--accent-softer);
+}

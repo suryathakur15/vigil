@@ -271,6 +271,16 @@ Whether Vigil keeps this computer from going to sleep while agents are working.
 Body `{ "enabled": boolean }`. Saved in `~/.vigil/settings.json` and applied at once. `data` as above.
 It prevents idle sleep only (macOS `caffeinate -i`, Linux `systemd-inhibit`, Windows `SetThreadExecutionState`). Closing a laptop lid on battery still sleeps the machine.
 
+### `GET /settings/updates`
+The opt-in check for a newer Vigil. `data: { enabled, current, latest, available, checked_at }`. `enabled` is false
+by default; while it is off Vigil makes no outbound calls and `latest`/`available` are empty. `not_found` for
+development builds and when `VIGIL_NO_UPDATE_CHECK` is set. The same object is in `GET /health` as `update`.
+
+### `PUT /settings/updates`
+Body `{ "enabled": boolean }`. Saved in `~/.vigil/update.json`. Turning it on checks at once, then once a day: a GET
+to `https://registry.npmjs.org/vigil-dashboard/latest` with `User-Agent: vigil/<version>` and nothing else.
+`data` as above.
+
 ### `GET /settings/machine`
 `data: Machine`.
 

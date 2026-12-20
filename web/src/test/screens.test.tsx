@@ -226,6 +226,19 @@ describe('screens render against the mock API', () => {
     expect(await screen.findByText('Claude Code')).toBeInTheDocument();
   });
 
+  it('Settings: the update check is off until turned on, then the rail says a new version is out', async () => {
+    const user = userEvent.setup();
+    renderRoute('/settings?tab=system');
+    const toggle = await screen.findByRole('switch', { name: 'Check for updates' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText('Vigil runs on this machine and makes no outbound network calls.')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Update available' })).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(await screen.findByRole('complementary', { name: 'Update available' })).toHaveTextContent('Vigil 1.0.3 is available');
+    expect(screen.getByText(/Vigil 1\.0\.3 is available \(you have 1\.0\.2\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Its only outbound call is the daily update check you turned on/)).toBeInTheDocument();
+  });
+
   it('Settings shows Claude Desktop as a source that tags sessions, with the daemon names and plurals', async () => {
     const user = userEvent.setup();
     renderRoute('/settings');

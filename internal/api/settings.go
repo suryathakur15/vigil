@@ -1,6 +1,8 @@
 package api
 
 import (
+	"vigil/internal/update"
+
 	"encoding/json"
 	"io"
 	"net/http"
@@ -118,4 +120,38 @@ func (s *Server) putAwake(r *http.Request) (any, *meta, error) {
 	}
 	s.Log.Info("keep awake changed", "enabled", *body.Enabled)
 	return s.Awake.Status(), nil, nil
+}
+
+// Updates is the opt-in check for a newer Vigil (see the update package).
+type Updates interface {
+	Status() update.Status
+	SetEnabled(on bool) error
+}
+
+func (s *Server) getUpdates(*http.Request) (any, *meta, error) {
+	if s.Updates == nil {
+		return nil, nil, errNotFound("update checks are not available in this build")
+	}
+	return s.Updates.Status(), nil, nil
+}
+
+// putUpdates turns the daily update check on or off. Off is the default: Vigil makes no outbound calls unless the
+// user turns this on.
+func (s *Server) putUpdates(r *http.Request) (any, *meta, error) {
+	if s.Updates == nil {
+		return nil, nil, errBadRequest("update checks are not available in this build")
+	}
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	dec := json.NewDecoder(io.LimitReader(r.Body, 4<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil || body.Enabled == nil {
+		return nil, nil, errBadRequest(`body must be {"enabled": true|false}`)
+	}
+	if err := s.Updates.SetEnabled(*body.Enabled); err != nil {
+		return nil, nil, err
+	}
+	s.Log.Info("update check changed", "enabled", *body.Enabled)
+	return s.Updates.Status(), nil, nil
 }

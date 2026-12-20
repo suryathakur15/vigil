@@ -14,6 +14,7 @@ import (
 	"vigil/internal/launch"
 	"vigil/internal/ops"
 	"vigil/internal/store"
+	"vigil/internal/update"
 )
 
 func sessionCost(t *testing.T, r *rig) int64 {
@@ -113,10 +114,14 @@ func TestTailReturnsTheLastMessagesOldestFirst(t *testing.T) {
 func TestMachineIsReportedAndCanBeRenamed(t *testing.T) {
 	r := newRig(t)
 	var health struct {
-		Machine ops.Machine `json:"machine"`
+		Machine ops.Machine   `json:"machine"`
+		Update  update.Status `json:"update"`
 	}
 	if err := json.Unmarshal(r.get("/api/v1/health").Data, &health); err != nil || health.Machine.ID == "" {
 		t.Fatalf("health machine = %+v, err %v", health.Machine, err)
+	}
+	if health.Update.Current != "1.0.2" || health.Update.Enabled {
+		t.Fatalf("health update = %+v (the check must start off)", health.Update)
 	}
 	res := r.do(http.MethodPut, "/api/v1/settings/machine", `{"name":"Home laptop"}`, nil)
 	var m ops.Machine
@@ -208,5 +213,31 @@ func TestKeepAwakeSettingCanBeReadAndChanged(t *testing.T) {
 	}
 	if res := r.do(http.MethodPut, "/api/v1/settings/awake", `{"enabled":false}`, func(q *http.Request) { q.Header.Del("X-Vigil-Request") }); res.status != http.StatusForbidden {
 		t.Fatalf("without the write header: status %d, want 403", res.status)
+	}
+}
+
+type fakeUpdates struct{ on bool }
+
+func (f *fakeUpdates) Status() update.Status {
+	if !f.on {
+		return update.Status{Current: "1.0.2"}
+	}
+	return update.Status{Enabled: true, Current: "1.0.2", Latest: "1.0.3", Available: true, CheckedAt: 1}
+}
+
+func (f *fakeUpdates) SetEnabled(on bool) error { f.on = on; return nil }
+
+func TestUpdateCheckIsOptIn(t *testing.T) {
+	r := newRig(t)
+	var st update.Status
+	if err := json.Unmarshal(r.get("/api/v1/settings/updates").Data, &st); err != nil || st.Enabled || st.Available {
+		t.Fatalf("default must be off: %+v %v", st, err)
+	}
+	if res := r.do(http.MethodPut, "/api/v1/settings/updates", `{"on":true}`, nil); res.status != http.StatusBadRequest {
+		t.Fatalf("bad body: %d", res.status)
+	}
+	res := r.do(http.MethodPut, "/api/v1/settings/updates", `{"enabled":true}`, nil)
+	if err := json.Unmarshal(res.Data, &st); err != nil || res.status != 200 || !st.Enabled || st.Latest != "1.0.3" {
+		t.Fatalf("turn on: %d %+v %v", res.status, st, err)
 	}
 }

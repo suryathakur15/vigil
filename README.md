@@ -51,8 +51,8 @@ it.
 <td width="33%" valign="top">
 
 ### 🔒 Nothing leaves
-No outbound network calls. Listens on `127.0.0.1` only. A bearer token guards every API call, even from your own
-machine.
+No outbound network calls (unless you turn on the daily update check). Listens on `127.0.0.1` only. A bearer token
+guards every API call, even from your own machine.
 
 </td>
 <td width="33%" valign="top">
@@ -611,7 +611,9 @@ To remove everything, also delete the `vigil` folder you cloned and the data dir
 
 ## Privacy and security
 
-- **Local only.** Vigil listens on loopback only, makes no outbound network calls and has no telemetry.
+- **Local only.** Vigil listens on loopback only and has no telemetry. It makes no outbound network calls unless you
+  turn on **Check for updates** in Settings (off by default): then, once a day, it asks the npm registry for the latest
+  version number, sending nothing but `User-Agent: vigil/<version>`.
 - **Every API call needs the local token.** Requests with a non-loopback `Host` or a foreign `Origin` are rejected,
   and state-changing requests need a custom header. A web page on another site cannot drive your Vigil.
 - **Transcripts are untrusted input.** The UI runs under a strict Content-Security-Policy and never renders raw HTML

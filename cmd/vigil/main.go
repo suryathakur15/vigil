@@ -25,6 +25,7 @@ import (
 	"vigil/internal/prompt"
 	"vigil/internal/source"
 	"vigil/internal/store"
+	"vigil/internal/update"
 	"vigil/internal/vault"
 	"vigil/web"
 )
@@ -267,6 +268,11 @@ func serve(cfg config) error {
 		return err
 	}
 	snapDir := filepath.Join(cfg.dataDir, "snapshots")
+	var updates api.Updates // opt-in update check; unavailable for development builds or with VIGIL_NO_UPDATE_CHECK
+	checker := update.New(version, update.Options{DataDir: cfg.dataDir, Log: e.log})
+	if checker != nil {
+		updates = checker
+	}
 	launcher := launch.New(os.Getenv("SHELL"), nil)
 	prompter := prompt.New(prompt.Config{Shell: launcher.Shell(), Resolve: launcher.Resolve, Log: e.log,
 		Publish: func(u prompt.Update) { hub.Publish(api.Event{Name: api.PromptEvent, Data: u}) }})
@@ -276,6 +282,7 @@ func serve(cfg config) error {
 		Launcher:      launcher,
 		Prompter:      prompter,
 		Awake:         keeper,
+		Updates:       updates,
 		Machine:       func() (ops.Machine, error) { return ops.LoadMachine(cfg.dataDir) },
 		RenameMachine: func(name string) (ops.Machine, error) { return ops.RenameMachine(cfg.dataDir, name) },
 		Snapshot:      func(ctx context.Context) (string, error) { return ops.Snapshot(ctx, e.st, snapDir, time.Now()) }})
@@ -298,6 +305,7 @@ func serve(cfg config) error {
 	}()
 	go dailySnapshots(ctx, e, snapDir)
 	go keeper.Run(ctx)
+	go checker.Run(ctx)   // makes no network calls while the setting is off; nil-safe
 	go launcher.Warm(ctx) // the login shell takes seconds; look tools up before anyone opens the New session dialog
 	e.log.Info("vigil is watching", "url", "http://"+cfg.addr, "data", cfg.dataDir, "sources", len(e.sources), "version", version)
 

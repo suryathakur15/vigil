@@ -32,7 +32,9 @@ Examples of what we want to hear about:
 
 - Anything that lets a web page, another user or another program on the computer read the archive or drive the Vigil
   API without the local token.
-- Any outbound network call Vigil makes, or any way to make the server listen beyond loopback.
+- Any outbound network call Vigil makes other than the opt-in update check (one GET to
+  `registry.npmjs.org/vigil-dashboard/latest` a day, only when turned on), or any way to make the server listen beyond
+  loopback.
 - Script injection through transcript content in the UI.
 - A way to make Vigil run a command or write to another tool's files.
 - Loss or silent corruption of vault data.

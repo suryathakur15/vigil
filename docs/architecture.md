@@ -55,7 +55,8 @@ from the stored token counts whenever the price table changes (at startup, or wh
 - Live updates use Server-Sent Events: the server says which sessions changed and the UI refetches what is on screen.
 - The UI is React with TanStack Query and Virtual. Transcript text is always rendered as text or sanitised
   Markdown, never as HTML, under a strict Content-Security-Policy.
-- No outbound network calls anywhere. `e2e/static_test.go` restricts which packages may import networking, and
+- No outbound network calls, except the opt-in update check (`internal/update`, off by default: one GET to the npm
+  registry a day once turned on). `e2e/static_test.go` restricts which packages may import networking, and
   `e2e/network_test.go` checks a running daemon's sockets.
 
 ## Layout

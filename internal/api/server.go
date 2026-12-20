@@ -42,6 +42,8 @@ type Deps struct {
 	DataDir string
 	// Awake keeps the computer from sleeping while agents work; nil turns the setting off.
 	Awake Awake
+	// Updates is the opt-in check for a newer Vigil; nil for development builds or when VIGIL_NO_UPDATE_CHECK is set.
+	Updates Updates
 	// Launcher starts new agent sessions; nil turns that off.
 	Launcher Launcher
 	// Prompter sends prompts into existing sessions; nil turns that off.
@@ -111,6 +113,8 @@ func New(d Deps) *Server {
 	api("POST /prompt-runs/{id}/approve", s.answerPromptRun)
 	api("GET /settings/awake", s.getAwake)
 	api("PUT /settings/awake", s.putAwake)
+	api("GET /settings/updates", s.getUpdates)
+	api("PUT /settings/updates", s.putUpdates)
 	api("GET /settings/machine", s.getMachine)
 	api("PUT /settings/machine", s.putMachine)
 	api("GET /settings/prices", s.getPrices)

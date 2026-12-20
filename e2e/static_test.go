@@ -11,10 +11,11 @@ import (
 	"testing"
 )
 
-// Vigil promises to make no outbound network calls. Only the packages listed here may import networking packages:
-// the API server, and the command line (which serves it and probes the local daemon in `vigil doctor`).
+// Vigil promises to make no outbound network calls unless the user turns on the update check. Only the packages
+// listed here may import networking packages: the API server, the command line (which serves it and probes the
+// local daemon in `vigil doctor`), and the opt-in update check (one GET to the npm registry a day, off by default).
 func TestOnlyTheServerAndCommandLineImportNetworking(t *testing.T) {
-	allowed := map[string]bool{"internal/api": true, "cmd/vigil": true}
+	allowed := map[string]bool{"internal/api": true, "cmd/vigil": true, "internal/update": true}
 	networking := func(path string) bool {
 		return path == "net" || strings.HasPrefix(path, "net/") && path != "net/url" ||
 			path == "crypto/tls" || strings.Contains(path, "grpc") || strings.Contains(path, "websocket")

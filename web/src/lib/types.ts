@@ -105,7 +105,11 @@ export type Health = {
   ingest: { backfilling: boolean; last_batch_at: number };
   /** Empty id and name when the daemon is older than the machine API. */
   machine: Machine;
+  /** Null for development builds, when update checks are off, or on daemons older than the check. */
+  update: UpdateStatus | null;
 };
+
+export type UpdateStatus = { enabled: boolean; current: string; latest: string; available: boolean; checked_at: number };
 
 export type SessionDetail = { session: Session; children: Session[] };
 

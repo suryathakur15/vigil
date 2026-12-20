@@ -45,9 +45,19 @@ function messagesOf(s: Session): Message[] {
 const MOCK_MACHINE_ID = 'mock-3f9a2c71d04e';
 let machineName = 'dev-laptop';
 
+let updatesOn = false;
+const updateStatus = () =>
+  updatesOn ? { enabled: true, current: '1.0.2', latest: '1.0.3', available: true, checked_at: Date.now() - 60_000 } : { enabled: false, current: '1.0.2', latest: '', available: false, checked_at: 0 };
+
+/** Tests call this to turn the update check back off. */
+export function resetUpdates(): void {
+  updatesOn = false;
+}
+
 /** Tests call this to forget a rename. */
 export function resetMachine(): void {
   machineName = 'dev-laptop';
+  resetUpdates();
 }
 
 function machine(method: string, body: unknown): Reply {
@@ -230,6 +240,8 @@ function route(method: string, path: string, q: URLSearchParams, body: unknown):
         sessions: all.length, messages: all.reduce((n, s) => n + s.message_count, 0),
         ingest: { backfilling: false, last_batch_at: Date.now() - 4000 },
         machine: { id: MOCK_MACHINE_ID, name: machineName },
+        // Off by default like the real daemon; once on, the mock always has a newer release out.
+        update: updateStatus(),
       });
     case 'sessions':
       return seg.length === 1 ? listSessions(q) : sessionRoutes(method, seg.slice(1), q, body);
@@ -261,6 +273,14 @@ function route(method: string, path: string, q: URLSearchParams, body: unknown):
     case 'settings':
       if (seg[1] === 'prices') return prices(method, body);
       if (seg[1] === 'machine') return machine(method, body);
+      if (seg[1] === 'updates') {
+        if (method === 'PUT') {
+          const b = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+          if (typeof b.enabled !== 'boolean') return fail(400, 'bad_request', 'body must be {"enabled": true|false}');
+          updatesOn = b.enabled;
+        }
+        return ok(updateStatus());
+      }
       break;
     case 'vault':
       if (seg[1] === 'status') return ok(vaultStatus());

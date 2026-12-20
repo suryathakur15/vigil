@@ -262,6 +262,9 @@ export const api = {
   machine: (s?: AbortSignal) => get('/settings/machine', d.machine, s),
 
   /** Renames this computer (1 to 60 characters, one line). The id never changes. */
+  saveUpdates: async (enabled: boolean): Promise<void> => {
+    await request('PUT', '/settings/updates', { enabled });
+  },
   saveMachine: async (name: string): Promise<T.Machine> => {
     const e = await request('PUT', '/settings/machine', { name });
     return decodeWith(d.machine, e.data);

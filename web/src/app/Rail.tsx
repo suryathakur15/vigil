@@ -8,6 +8,7 @@ import { useHealth, useSessionsPage } from '../lib/queries';
 import { LiveDot } from '../ui/feedback';
 import { Tooltip } from '../ui/overlays';
 import { NAV, navItemFor, pageTitle } from './nav';
+import { UpdateNotice } from './UpdateNotice';
 import { usePrefs } from './prefs';
 import s from './shell.module.css';
 
@@ -79,6 +80,7 @@ export function Rail() {
         })}
       </ul>
 
+      <UpdateNotice update={health.data?.update} collapsed={collapsed} />
       <div className={s.railFoot}>
         <div className={s.railStatus} title={health.isError ? 'The daemon is not reachable' : 'The daemon is running'}>
           <LiveDot tone={health.isError ? 'err' : health.data ? 'ok' : 'idle'} />

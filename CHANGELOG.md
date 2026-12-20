@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Optional update notice. Turn on **Settings → System → Updates → Check for updates** and Vigil asks the npm registry
+  once a day for the latest version number (it sends nothing but `User-Agent: vigil/<version>`). When a newer release
+  is out, the sidebar shows it with the command to update, `npm i -g vigil-dashboard@latest`, and a link to what's
+  new; dismissing hides it until the next release. Off by default: Vigil still makes no outbound network calls unless
+  you turn this on. `VIGIL_NO_UPDATE_CHECK=1` removes the option. New endpoints: `GET`/`PUT /api/v1/settings/updates`.
+
 ## 1.0.2 — 2026-12-19
 
 - The prompt box offers every Claude Code permission mode: Plan, Ask, Edit files, **Auto** (Claude Code's safety check

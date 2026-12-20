@@ -187,6 +187,9 @@ export function health(v: unknown): T.Health {
     messages: num(r.messages),
     ingest: { backfilling: bool(ingest.backfilling), last_batch_at: num(ingest.last_batch_at) },
     machine: machine(r.machine),
+    update: isRecord(r.update)
+      ? { enabled: bool(r.update.enabled), current: str(r.update.current), latest: str(r.update.latest), available: bool(r.update.available), checked_at: num(r.update.checked_at) }
+      : null,
   };
 }
 

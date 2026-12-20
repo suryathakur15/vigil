@@ -78,6 +78,7 @@ func newRig(t *testing.T) *rig {
 	ui := fstest.MapFS{"index.html": {Data: []byte("<html>vigil-ui</html>")}, "assets/app.js": {Data: []byte("console.log(1)")}}
 	s := New(Deps{Store: st, Vault: v, Sources: []source.Source{claudecode.New(filepath.Join(dir, "none")), claudedesktop.New(filepath.Join(dir, "none"))}, Ingest: fakeIngest{}, Prices: prices,
 		Hub: hub, UI: ui, Version: "test", Token: token, DataDir: dir, PricesPath: filepath.Join(dir, "prices.json"), Launcher: fl, Prompter: fp, Awake: &fakeAwake{st: awake.Status{Supported: true}},
+		Updates:       &fakeUpdates{},
 		Machine:       func() (ops.Machine, error) { return ops.LoadMachine(dir) },
 		RenameMachine: func(name string) (ops.Machine, error) { return ops.RenameMachine(dir, name) }, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Snapshot: func(context.Context) (string, error) { return filepath.Join(dir, "snap.db"), nil }})

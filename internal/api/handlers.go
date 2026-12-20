@@ -28,6 +28,9 @@ func (s *Server) health(r *http.Request) (any, *meta, error) {
 		}
 		out["machine"] = m
 	}
+	if s.Updates != nil {
+		out["update"] = s.Updates.Status()
+	}
 	return out, nil, nil
 }
 

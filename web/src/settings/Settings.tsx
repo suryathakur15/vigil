@@ -4,7 +4,7 @@ import { usePrefs } from '../app/prefs';
 import { errorMessage } from '../lib/api';
 import { compact, counted, dateTime, exact, modelLabel, relativeTime } from '../lib/format';
 import { ACCENTS } from '../lib/prefs';
-import { useHealth, useMachine, useModels, usePrices, useSaveMachine, useSnapshotVault, useSources, useVaultStatus } from '../lib/queries';
+import { useHealth, useMachine, useModels, usePrices, useSaveMachine, useSaveUpdates, useSnapshotVault, useSources, useVaultStatus } from '../lib/queries';
 import type { ModelInfo, Source } from '../lib/types';
 import { useTabParam } from '../lib/tabParam';
 import { Badge, Button, Segmented, TabPanel, Tabs, TextInput, Toggle } from '../ui/controls';
@@ -212,6 +212,34 @@ function ThisComputer() {
   );
 }
 
+function Updates() {
+  const health = useHealth();
+  const save = useSaveUpdates();
+  const u = health.data?.update ?? null;
+  return (
+    <Card title="Updates" subtitle="Off by default, so Vigil makes no outbound network calls">
+      {u === null ? (
+        <Notice>{health.data ? 'Update checks are not available in this build (a development build, or VIGIL_NO_UPDATE_CHECK is set).' : 'Loading…'}</Notice>
+      ) : (
+        <>
+          <Row label="Check for updates" hint="Once a day, ask the npm registry for the latest version number. Nothing about you is sent.">
+            <Toggle label="Check for updates" hideLabel checked={u.enabled} disabled={save.isPending} onChange={(on) => save.mutate(on)} />
+          </Row>
+          <div aria-live="polite">
+            {u.enabled && u.checked_at > 0 && (
+              <p className={s.saved}>
+                {u.available ? `Vigil ${u.latest} is available (you have ${u.current}).` : `Up to date (${u.current}).`} Checked {relativeTime(u.checked_at)}.
+              </p>
+            )}
+            {u.enabled && u.checked_at === 0 && !save.isPending && <p className={s.saved}>Checking…</p>}
+            {save.isError && <p className={s.fail}>Could not save: {errorMessage(save.error)}</p>}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function Snapshots() {
   const vault = useVaultStatus();
   const snapshot = useSnapshotVault();
@@ -249,7 +277,14 @@ export default function Settings() {
 
   return (
     <Page width="narrow">
-      <PageHeader title="Settings" subtitle="Vigil runs on this machine and makes no outbound network calls." />
+      <PageHeader
+        title="Settings"
+        subtitle={
+          health.data?.update?.enabled
+            ? 'Vigil runs on this machine. Its only outbound call is the daily update check you turned on.'
+            : 'Vigil runs on this machine and makes no outbound network calls.'
+        }
+      />
 
       <div>
         <Tabs label="Settings sections" value={tab} onChange={setTab} tabs={TABS}>
@@ -295,6 +330,8 @@ export default function Settings() {
               />
               <Notice>The port is set when the daemon starts. It cannot be changed from the UI.</Notice>
             </Card>
+
+            <Updates />
 
             <Card title="About">
               <KeyValues

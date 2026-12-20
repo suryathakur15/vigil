@@ -224,6 +224,15 @@ export const useMachine = () =>
   useQuery({ queryKey: ['settings', 'machine'], queryFn: ({ signal }) => api.machine(signal), staleTime: 60_000 });
 
 /** Renames this computer, then refreshes the places that show the name. */
+/** Turns the opt-in update check on or off, then refreshes health, which carries the result. */
+export function useSaveUpdates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) => api.saveUpdates(enabled),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['health'] }),
+  });
+}
+
 export function useSaveMachine() {
   const qc = useQueryClient();
   return useMutation({
