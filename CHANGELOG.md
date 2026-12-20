@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.3 — 2026-12-20
 
 - **Hide costs everywhere**: Settings → Appearance → What to show → Show costs. Off removes every cost and spend view
   (the Cost columns in Sessions and Projects, the cost tile and Spend card on Pulse, cost charts and columns in
