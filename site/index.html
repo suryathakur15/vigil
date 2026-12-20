@@ -353,6 +353,18 @@ footer a:hover{color:var(--t1)}
 .pv.nocost .tile.cost{display:none}
 .pvnote{font-size:12.5px;color:var(--t3);text-align:center;margin-top:12px}
 
+
+/* testimonial */
+.tq{position:relative;margin-top:40px;padding:44px 48px 36px;border-radius:24px;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(130deg,#8b8cf8,#3fc8c0 45%,#f28e42 80%,#e579c4) border-box;border:1.5px solid transparent;box-shadow:0 30px 80px -40px #7989ff;overflow:hidden}
+@media (max-width:600px){.tq{padding:32px 22px 26px}}
+.tq::before{content:"\201C";position:absolute;left:22px;top:-34px;font:900 180px/1 Georgia,serif;background:linear-gradient(135deg,#8b8cf8,#3fc8c0);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.35;pointer-events:none}
+.tq blockquote{position:relative;font-size:clamp(19px,2.2vw,25px);line-height:1.5;letter-spacing:-.015em;font-weight:500;color:var(--t1)}
+.tq blockquote mark{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--accent) 30%,transparent) 0);color:inherit;padding:0 2px}
+.tq figcaption{display:flex;align-items:center;gap:12px;margin-top:24px;color:var(--t2);font-size:14px}
+.tq .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5a5ce0,#2bd2c2);color:#fff}
+.tq .av svg{width:18px;height:18px}
+.tq figcaption b{display:block;color:var(--t1);font-size:15px}
+
 /* reveal */
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
 .reveal.in{opacity:1;transform:none}
@@ -641,6 +653,10 @@ footer a:hover{color:var(--t1)}
       <div class="card reveal" style="--c:var(--accent)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>127.0.0.1 only</h3><p>The dashboard listens on loopback, and every API call needs a per-install token.</p></div>
       <div class="card reveal" style="--c:var(--teal)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><h3>Plain files you own</h3><p>Everything lives in <code>~/.vigil</code>. Copy it, back it up, or delete it. MIT licensed.</p></div>
     </div>
+    <figure class="tq reveal">
+      <blockquote><p>Keeping that history local is the right call. Coding transcripts can hold <mark>client names, half-formed ideas and the odd secret someone pasted by mistake</mark>, so a tool people trust has to start from privacy. The searchable memory across tools is <mark>where the real value will compound</mark>.</p></blockquote>
+      <figcaption><span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span><b>Early user feedback</b>on Vigil 1.0</span></figcaption>
+    </figure>
   </div>
 </section>
 
