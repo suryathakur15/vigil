@@ -47,6 +47,12 @@ Vigil finds your agent history, backfills it into a permanent vault and opens th
 ## 👀 See it in action
 
 <p align="center">
+  <img src="https://raw.githubusercontent.com/suryathakur15/vigil/main/docs/assets/demo.gif" alt="Demo: Claude Code asks 'Allow Bash? pnpm test' in Vigil; the rule is edited to Bash(pnpm:*) and saved, and the run finishes." width="100%">
+  <br>
+  <sub>Your agent asks, you answer from any tab. <a href="https://suryathakur15.github.io/vigil/#demo">Try the live demo</a>.</sub>
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/suryathakur15/vigil/main/web/screenshots/pulse-dark.png" alt="Pulse: what is running right now, cost and token trends" width="100%">
   <br><b>Pulse</b>: what's running right now, with cost and token trends at a glance
 </p>

@@ -73,6 +73,19 @@ Sub-millisecond search over a million messages. One ~14 MB binary with the UI bu
 
 <img src="docs/assets/divider.svg" width="100%" height="8" alt="">
 
+## 🎬 Your agent asks. You answer from anywhere.
+
+Send a prompt to a running Claude Code session from the browser. When it needs permission, Vigil asks you on whatever
+screen you are on: Allow, Deny, or save a rule like `Bash(pnpm:*)` for this project or all of them.
+
+<div align="center">
+  <img src="docs/assets/demo.gif" alt="Demo: a Claude Code run in Vigil stops on 'Allow Bash? pnpm test'; the rule is edited to Bash(pnpm:*), saved for all projects, and the run finishes with all tests passing." width="100%">
+  <br>
+  <sub>Try it yourself in the <a href="https://suryathakur15.github.io/vigil/#demo">live demo on the website</a>.</sub>
+</div>
+
+<img src="docs/assets/divider.svg" width="100%" height="8" alt="">
+
 ## 🚀 Quick start
 
 ```bash
